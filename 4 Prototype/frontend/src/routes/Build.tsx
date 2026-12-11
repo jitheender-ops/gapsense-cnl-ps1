@@ -13,7 +13,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Stepper, { Step } from '@/components/reactbits/Stepper'
 import { ErrorState, PageHeader } from '@/components/States'
 import { api } from '@/lib/api'
-import { addBusinessDays, formatDate, formatINR, formatPct, humanize, toISODate } from '@/lib/format'
+import { addBusinessDays, formatDate, formatINR, formatPct, humanize, parseDate, toISODate } from '@/lib/format'
+import { useToday } from '@/lib/queries'
 import { checkGstin, PAN_RE } from '@/lib/gstin'
 import { parseSite, SITE_TYPES, type SiteFields } from '@/lib/site'
 import type { BomResponse, Project } from '@/lib/types'
@@ -66,7 +67,7 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-2">
         <Label htmlFor="site-desc">Describe the site in your own words</Label>
-        <Textarea id="site-desc" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} maxLength={600} className="text-base" />
+        <Textarea id="site-desc" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} maxLength={2000} className="text-base" />
         <button type="button" onClick={() => setText(EXAMPLE)} className="self-start text-left text-xs text-primary hover:underline">
           Use the example: {EXAMPLE}
         </button>
@@ -92,7 +93,7 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
             </select>
           </div>
           {numberField('cameras', 'Cameras', 2000)}
-          {numberField('floors', 'Floors', 200)}
+          {numberField('floors', 'Floors', 100)}
           {numberField('retention_days', 'Recording days', 365)}
           <div className="flex flex-col justify-end gap-1.5">
             <Label htmlFor="f-gov" className="flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2">
@@ -205,8 +206,10 @@ function BomStep({ bom }: { bom: BomResponse }) {
 
 type Reg = { end_customer: string; tax_id: string; install_date: string }
 
+const normTaxId = (v: string) => v.toUpperCase().replace(/[\s.\-/]/g, '')
+
 function taxIdError(v: string): string | null {
-  const t = v.trim().toUpperCase()
+  const t = normTaxId(v)
   if (!t) return 'Enter the end customer’s GSTIN or PAN.'
   if (t.length === 15) {
     const c = checkGstin(t)
@@ -217,13 +220,13 @@ function taxIdError(v: string): string | null {
   return 'A GSTIN has 15 characters, a PAN 10.'
 }
 
-function RegisterStep({ reg, setReg, total, showErrors }: { reg: Reg; setReg: (r: Reg) => void; total: number; showErrors: boolean }) {
+function RegisterStep({ reg, setReg, total, showErrors, today }: { reg: Reg; setReg: (r: Reg) => void; total: number; showErrors: boolean; today: string }) {
   const taxErr = taxIdError(reg.tax_id)
-  const [until] = useState(() => {
-    const d = new Date()
+  const until = (() => {
+    const d = parseDate(today)
     d.setDate(d.getDate() + PROTECTION_DAYS)
     return formatDate(toISODate(d))
-  })
+  })()
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div className="flex flex-col gap-4">
@@ -251,7 +254,7 @@ function RegisterStep({ reg, setReg, total, showErrors }: { reg: Reg; setReg: (r
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="r-date">Planned install date</Label>
-          <Input id="r-date" type="date" required min={toISODate(new Date())} value={reg.install_date} onChange={(e) => setReg({ ...reg, install_date: e.target.value })} />
+          <Input id="r-date" type="date" required min={today} value={reg.install_date} onChange={(e) => setReg({ ...reg, install_date: e.target.value })} />
         </div>
       </div>
       <div className="flex flex-col gap-3">
@@ -278,13 +281,20 @@ export default function BuildPage() {
   const [step, setStep] = useState(1)
   const [text, setText] = useState('')
   const [overrides, setOverrides] = useState<Overrides>({})
-  const [reg, setReg] = useState<Reg>({ end_customer: '', tax_id: '', install_date: toISODate(addBusinessDays(new Date(), 10)) })
+  const today = useToday()
+  // Empty until the partner picks a date: then it follows the demo clock, which may load after the first render.
+  const [regIn, setReg] = useState<Reg>({ end_customer: '', tax_id: '', install_date: '' })
+  const reg: Reg = { ...regIn, install_date: regIn.install_date || toISODate(addBusinessDays(parseDate(today), 10)) }
   const [showErrors, setShowErrors] = useState(false)
   const [registered, setRegistered] = useState<Project | null>(null)
   const fields: SiteFields = { ...parseSite(text), ...overrides }
+  // The server reads the free text itself (bom.py understands more than the preview: number words, Hindi,
+  // typos). Send only what the partner edited, so the preview can never overrule the server's reading.
+  const edited = Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== null && v !== ''))
+  const site = { ...(text.trim() ? { site_desc: text.trim() } : {}), ...edited }
 
   const bom = useMutation({
-    mutationFn: () => api<BomResponse>('/bom', { method: 'POST', body: { site_desc: text.trim(), ...fields } }),
+    mutationFn: () => api<BomResponse>('/bom', { method: 'POST', body: site }),
     onSuccess: () => setStep(2),
     onError: (err) => toast.error(err.message),
   })
@@ -294,10 +304,9 @@ export default function BuildPage() {
         method: 'POST',
         body: {
           end_customer: reg.end_customer.trim(),
-          customer_tax_id: reg.tax_id.trim().toUpperCase(),
+          customer_tax_id: normTaxId(reg.tax_id),
           install_date: reg.install_date,
-          site_desc: text.trim(),
-          ...fields,
+          ...site,
         },
       }),
     onSuccess: (p) => {
@@ -309,7 +318,7 @@ export default function BuildPage() {
     onError: (err) => toast.error(err.message),
   })
 
-  const canBuild = (text.trim().length > 0 || fields.cameras) && fields.cameras && fields.site_type
+  const canBuild = text.trim().length > 0 || Boolean(overrides.cameras)
   const total = bom.data ? bom.data.hardware_total + bom.data.recurring_total : 0
   const regValid = reg.end_customer.trim() && !taxIdError(reg.tax_id) && reg.install_date
 
@@ -319,7 +328,7 @@ export default function BuildPage() {
     setOverrides({})
     setRegistered(null)
     setShowErrors(false)
-    setReg({ end_customer: '', tax_id: '', install_date: toISODate(addBusinessDays(new Date(), 10)) })
+    setReg({ end_customer: '', tax_id: '', install_date: '' })
     bom.reset()
     register.reset()
   }
@@ -390,7 +399,7 @@ export default function BuildPage() {
             }}
             noValidate
           >
-            <RegisterStep reg={reg} setReg={setReg} total={total} showErrors={showErrors} />
+            <RegisterStep reg={reg} setReg={setReg} total={total} showErrors={showErrors} today={today} />
             <div className="mt-5 flex justify-between">
               <Button type="button" variant="ghost" onClick={() => setStep(2)}>
                 <ChevronLeft aria-hidden /> Back to BOM

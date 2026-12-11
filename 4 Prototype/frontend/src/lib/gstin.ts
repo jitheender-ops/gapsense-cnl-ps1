@@ -17,7 +17,7 @@ export function gstinCheckChar(first14: string): string {
 export type GstinCheck = { ok: true } | { ok: false; reason: 'format' | 'checksum'; expected?: string }
 
 export function checkGstin(raw: string): GstinCheck {
-  const g = raw.trim().toUpperCase()
+  const g = raw.toUpperCase().replace(/[\s.\-/]/g, '')
   if (!GSTIN_RE.test(g)) return { ok: false, reason: 'format' }
   const expected = gstinCheckChar(g.slice(0, 14))
   return expected === g[14] ? { ok: true } : { ok: false, reason: 'checksum', expected }

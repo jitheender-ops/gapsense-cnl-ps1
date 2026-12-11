@@ -18,16 +18,12 @@ Problem Statement 1 for Creative Newtech Ltd (E-Cell IIT Bombay). Final: 12–13
 ## Run the prototype (offline)
 
 ```bash
-cd "4 Prototype/backend"
-.venv/bin/python -m scripts.build_world          # fresh synthetic world, about 11 s; new demo passwords
-GAPSENSE_DEV=1 .venv/bin/python -m uvicorn gapsense.api:app --port 8765
+cd "4 Prototype" && ./run_demo.sh --fresh     # sets up Python and npm packages the first time, builds the demo world, starts both servers
 ```
 
-```bash
-cd "4 Prototype/frontend" && npm run dev -- --port 5179
-```
+Open http://localhost:5179 and click a demo account (the local demo build signs in with one click; the password form still works, with passwords in `4 Prototype/backend/data/demo_credentials.txt`, owner-only). Judges: see [`4 Prototype/JUDGE_WALKTHROUGH.md`](4%20Prototype/JUDGE_WALKTHROUGH.md).
 
-Open http://localhost:5179. Demo passwords are in `4 Prototype/backend/data/demo_credentials.txt` (owner-only). Tests: `.venv/bin/python -m pytest -q` in `backend/`, `npm test` in `frontend/`.
+By hand: `cd "4 Prototype/backend"`, `.venv/bin/python -m scripts.build_world`, then `GAPSENSE_DEV=1 .venv/bin/python -m uvicorn gapsense.api:app --port 8765`; and `cd "4 Prototype/frontend" && npx vite --port 5179`. Backend packages: `backend/requirements.txt` (Python 3.11+). Tests: `.venv/bin/python -m pytest -q` in `backend/`, `npm test` in `frontend/`. One-click sign-in is on only when `GAPSENSE_DEV=1` (plain-http local build); set `GAPSENSE_DEMO_LOGIN=0` to turn it off.
 The UCI evidence comes from `backend/data/uci/online_retail_II.xlsx` (CC BY 4.0): `.venv/bin/python -m scripts.backtest_uci data/uci/online_retail_II.xlsx`.
 
 ## Where these files used to be (moved 9 Dec 2026)

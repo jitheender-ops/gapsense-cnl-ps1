@@ -35,15 +35,45 @@ RESOLUTIONS = (2, 4, 5, 8)
 
 # ---------------------------------------------------------------- parsing
 
-_WORDS = {w: str(i) for i, w in enumerate(
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
-    "seventeen eighteen nineteen twenty".split())}
+_UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+          "seventeen eighteen nineteen").split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_NUMBER = {**{w: i for i, w in enumerate(_UNITS)}, **{w: 20 + 10 * i for i, w in enumerate(_TENS)}, "fourty": 40}
+_SCALE = {"dozen": 12, "hundred": 100, "thousand": 1000}
+_NUM_WORD = "|".join([*_NUMBER, *_SCALE])
+_NUM_RUN = re.compile(rf"\b(?:{_NUM_WORD})(?:(?:\s+|-)(?:and\s+)?(?:{_NUM_WORD}))*\b")
+
+
+def _words_to_digits(run: str) -> str:
+    """'forty five' -> '45', 'one hundred and twenty' -> '120', 'two dozen' -> '24'; 'two three' -> '2 3'."""
+    out, cur, total, last = [], 0, 0, None
+    for w in re.split(r"[\s-]+", run):
+        if w == "and":
+            continue
+        if w in _SCALE:
+            if _SCALE[w] == 1000:
+                total, cur = total + max(cur, 1) * 1000, 0
+            else:
+                cur = max(cur, 1) * _SCALE[w]
+        else:
+            n = _NUMBER[w]
+            if last is not None and not (last in _TENS and n < 10) and last not in _SCALE:
+                out.append(str(total + cur))           # two adjacent numbers, not one compound
+                cur = total = 0
+            cur += n
+        last = w
+    return " ".join([*out, str(total + cur)])
+
+
 _SITE_TYPES = [("hospital", r"hospital|clinic"), ("school", r"school|college|university|campus"),
                ("warehouse", r"warehouse|godown|logistics"), ("factory", r"factory|plant|manufactur\w*"),
                ("retail", r"retail|shop|store|mall|showroom"), ("bank", r"bank"), ("hotel", r"hotel"),
                ("residential", r"residential|apartment|society"), ("office", r"office")]
 _GOVT = r"\b(govt|government|psu|municipal\w*|ministry|public sector|railways?|defen[cs]e|police|smart city|critical)\b"
-_UNIT_DAYS = {"day": 1, "week": 7, "month": 30}
+_UNIT_DAYS = {"day": 1, "din": 1, "week": 7, "hafta": 7, "hafte": 7, "month": 30, "mahina": 30, "mahine": 30,
+              "year": 365, "yr": 365, "saal": 365}
+_UNIT = r"(day|din|week|hafta|hafte|month|mahina|mahine|year|yr|saal)s?"
+_CAM = r"(?:(?:cam(?!p)[a-z]*|cctvs?)\b|कैमर[ाे]|కెమెరా)"     # camera, cams, typos (camras), CCTV, Hindi, Telugu
 
 
 def _num(text, *patterns):
@@ -68,21 +98,23 @@ def parse_site(text: str) -> dict:
     # \d+ groups in the camera pattern backtrack cubically, and 2,000 digits took ~15 s of CPU (ReDoS).
     if re.search(r"\d{7}", t):
         raise ValueError("Numbers in the description are too long; use the structured fields")
-    t = re.sub(r"\b(" + "|".join(_WORDS) + r")\b", lambda m: _WORDS[m.group(1)], t)
+    t = _NUM_RUN.sub(lambda m: _words_to_digits(m.group(0)), t)
     site = {"desc": text.strip()}
 
     outdoor, indoor = _num(t, r"(\d+)\s*outdoor"), _num(t, r"(\d+)\s*indoor")
-    cams = _num(t, r"(\d+)\s*(?:x\s*)?(?:(?:\d+\s*mp|4k)\s+)?(?:(?:ip|cctv|dome|bullet)\s+)*(?:cameras?|cams?)\b",
-                r"cam(?:era)?s?\s*(?:count)?\s*[:=]\s*(\d+)")
+    cams = _num(t, r"(?<![\d.])(\d+)\s*(?:x\s*)?(?:(?:\d+\s*mp|4k)\s+)?(?:(?:ip|cctv|dome|bullet)\s+)*" + _CAM,
+                r"cam(?:era)?s?\s*(?:count)?\s*[:=-]\s*(\d+)")
     if cams is None and (outdoor or indoor):
         cams = (outdoor or 0) + (indoor or 0)
+    if cams is None and re.search(r"\d\.\d+\s*(?:x\s*)?" + _CAM, t):
+        raise ValueError("The camera count must be a whole number, e.g. '40 cameras'")
     if cams is None:
         raise ValueError("Say how many cameras, e.g. '40 cameras'")
     site["cameras"] = cams
     if outdoor is not None:
         site["outdoor_cameras"] = outdoor
 
-    floors = _num(t, r"(\d+)\s*-?\s*(?:floors?|stor(?:e)?y|stor(?:e)?ys|stories|levels?)\b")
+    floors = _num(t, r"(\d+)\s*-?\s*(?:fl(?:oo|o|ou)rs?|stor(?:e)?y|stor(?:e)?ys|stories|levels?)\b")
     if floors is None and (g := _num(t, r"\bg\s*\+\s*(\d+)")) is not None:
         floors = g + 1
     if floors is None and re.search(r"single[- ]floor|ground floor only", t):
@@ -90,8 +122,9 @@ def parse_site(text: str) -> dict:
     if floors is not None:
         site["floors"] = floors
 
-    m = (re.search(r"(\d+)\s*-?\s*(day|week|month)s?\s*(?:of\s+)?(?:recording|retention|storage|archiv\w*|footage|backup)", t)
-         or re.search(r"(?:recording|retention|storage|record|keep|footage)\D{0,20}?(\d+)\s*-?\s*(day|week|month)s?\b", t))
+    m = (re.search(r"(\d+)\s*-?\s*" + _UNIT + r"\s*(?:of\s+)?(?:recording|retention|storage|archiv\w*|footage|backup)", t)
+         or re.search(r"(?:recording|retention|storage|record|keep|footage)\D{0,20}?(\d+)\s*-?\s*" + _UNIT + r"\b", t)
+         or re.search(r"(\d+)\s*-?\s*" + _UNIT + r"\b", t))    # a bare '90 days' on a site brief is the retention
     if m:
         site["retention_days"] = int(m.group(1)) * _UNIT_DAYS[m.group(2)]
 
@@ -383,8 +416,11 @@ def register_project(con: sqlite3.Connection, partner_id: str, site: dict, bom: 
         pan = ids.pan_from_gstin(cid)
     elif ids.valid_pan(cid):
         pan = cid
+    elif len(cid) == 15 and ids.GSTIN_RE.match(cid) and cid[:2] in ids.STATES:
+        raise RegistrationError(f"GSTIN check character is wrong: {cid} should end in {ids.gstin_check_char(cid[:14])}. "
+                                "Check for a typo.")
     else:
-        raise RegistrationError("End-customer ID must be a valid GSTIN or PAN")
+        raise RegistrationError("End-customer ID must be a valid GSTIN or PAN (15 or 10 characters)")
     try:
         install = date.fromisoformat(str(install_date))
     except ValueError:
@@ -406,6 +442,14 @@ def register_project(con: sqlite3.Connection, partner_id: str, site: dict, bom: 
         # A clash is recorded, not refused or flagged in the status: a 409 or a different status would let any
         # partner probe whether a rival holds a deal (threat model). The holder keeps its protection; this row is
         # never protected, and the Solution Lead sees it in project_clash.
+        # the same site for the same customer twice (a double submit) would only burn the partner's cap;
+        # another site of the same customer is a new project
+        dup = con.execute(f"SELECT project_id FROM project WHERE partner_id = ? AND status IN {OPEN} AND "
+                          "lower(trim(site_desc)) = lower(trim(?)) AND (end_customer_id = ? OR "
+                          "(length(end_customer_id) = 15 AND substr(end_customer_id, 3, 10) = ?))",
+                          (partner_id, site["desc"], pan, pan)).fetchone()
+        if dup:
+            raise RegistrationError(f"This site is already registered for this end customer as {dup[0]}", 409)
         n_open = con.execute(f"SELECT COUNT(*) FROM project WHERE partner_id = ? AND status IN {OPEN}",
                              (partner_id,)).fetchone()[0]
         if n_open >= MAX_OPEN_REGISTRATIONS:
@@ -432,9 +476,9 @@ def solution_coverage(con: sqlite3.Connection, project_id: str) -> dict:
         raise ValueError(f"Unknown project {project_id}")
     owned_cats = {r[0] for r in con.execute(
         "SELECT p.category FROM product p WHERE p.sku IN ("
-        " SELECT sku FROM installed_base WHERE project_id = ?1"
-        " UNION SELECT sku FROM transaction_line WHERE project_id = ?1"
-        " UNION SELECT sku FROM subscription WHERE project_id = ?1)", (project_id,))}
+        " SELECT sku FROM installed_base WHERE project_id = :pid"
+        " UNION SELECT sku FROM transaction_line WHERE project_id = :pid"
+        " UNION SELECT sku FROM subscription WHERE project_id = :pid)", {"pid": project_id})}
     slots = TEMPLATES[p[0]]
     owned = [s for s, spec in slots.items() if spec["category"] in owned_cats]
     missing = [s for s in slots if s not in owned]

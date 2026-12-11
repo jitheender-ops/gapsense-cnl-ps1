@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Mark } from '@/components/Signature'
 import { SyntheticBanner } from '@/components/Prov'
 import { safePath } from '@/lib/api'
-import { homeFor, useLogin, useMe } from '@/lib/session'
+import { homeFor, ROLE_LABEL, useDemoLogin, useDemoUsers, useLogin, useMe } from '@/lib/session'
 
 const Aurora = lazy(() => import('@/components/reactbits/Aurora'))
 
@@ -26,6 +26,13 @@ const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 102
 export default function Login() {
   const me = useMe()
   const login = useLogin()
+  const demo = useDemoLogin()
+  const demoUsers = useDemoUsers().data
+  const oneClick = demoUsers?.enabled === true
+  // The six demo-script accounts first, then every other seeded user, so a judge can sign in as anyone.
+  const accounts = oneClick
+    ? [...DEMO, ...demoUsers.users.filter((u) => !DEMO.some((d) => d.id === u.user_id)).map((u) => ({ id: u.user_id, who: `${ROLE_LABEL[u.role as keyof typeof ROLE_LABEL] ?? u.role}: ${u.name}` }))]
+    : DEMO
   const navigate = useNavigate()
   const from = safePath((useLocation().state as { from?: string } | null)?.from)
   const [userId, setUserId] = useState('')
@@ -101,21 +108,36 @@ export default function Login() {
                 Demo accounts
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Pick one to fill the user ID. Passwords are in backend/data/demo_credentials.txt on the demo laptop.
+                {oneClick
+                  ? 'Demo build: click an account to sign in. No password needed.'
+                  : 'Pick one to fill the user ID. Passwords are in backend/data/demo_credentials.txt on the demo laptop.'}
               </p>
+              {demo.isError ? (
+                <p role="alert" className="mt-2 text-sm text-destructive">
+                  {demo.error.message}
+                </p>
+              ) : null}
               <ul className="mt-3 grid grid-cols-2 gap-1.5">
-                {DEMO.map((d) => (
+                {accounts.map((d) => (
                   <li key={d.id}>
                     <button
                       type="button"
-                      aria-label={`Use demo account ${d.id}, ${d.who}`}
+                      aria-label={oneClick ? `Sign in as ${d.id}, ${d.who}` : `Use demo account ${d.id}, ${d.who}`}
+                      disabled={demo.isPending}
                       onClick={() => {
+                        if (oneClick) {
+                          demo.mutate(d.id, { onSuccess: (u) => navigate(from ?? homeFor(u.role), { replace: true }) })
+                          return
+                        }
                         setUserId(d.id)
                         document.getElementById('pw')?.focus()
                       }}
                       className="flex w-full flex-col items-start rounded-md border bg-card px-3 py-2 text-left transition-colors hover:border-primary/50"
                     >
-                      <span className="text-sm font-medium">{d.id}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                        {demo.isPending && demo.variables === d.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                        {d.id}
+                      </span>
                       <span className="text-xs text-muted-foreground">{d.who}</span>
                     </button>
                   </li>

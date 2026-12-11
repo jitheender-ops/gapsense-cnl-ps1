@@ -43,7 +43,7 @@ const DONE: Record<Decision, string> = {
   won: 'Marked as won.',
 }
 
-const NEXT_STATE: Partial<Record<Decision, string>> = { accept: 'accepted', need_lead: 'need_lead', contacted: 'contacted' }
+const NEXT_STATE: Partial<Record<Decision, string>> = { accept: 'accepted', need_lead: 'reassigned', contacted: 'contacted' }
 
 /** Optimistic view of a decision; the server's answer replaces it on settle. */
 function applyDecision(d: Digest, { card, decision }: DecisionVars): Digest {
@@ -142,6 +142,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
   const { theme } = usePrefs()
   const accepted = card.state === 'accepted'
   const contacted = card.state === 'contacted'
+  const canAskLead = useUser().role === 'seller' // the Solution Lead is who this asks for
   return (
     <SpotlightCard
       theme={theme}
@@ -233,7 +234,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
                     />
                   </PopoverContent>
                 </Popover>
-                {card.state !== 'need_lead' ? (
+                {canAskLead && card.state !== 'reassigned' ? (
                   <Button variant="outline" className="h-11 sm:h-9" onClick={() => onDecide('need_lead')} aria-keyshortcuts="l">
                     <UserRoundCog aria-hidden /> Need Solution Lead
                   </Button>
@@ -327,7 +328,7 @@ function FlagDialog({ card, onClose }: { card: Card | null; onClose: () => void 
           id="flag-form"
           onSubmit={(e) => {
             e.preventDefault()
-            if (card && reason.trim()) flag.mutate({ card, reason: reason.trim() })
+            if (card && reason.trim().length >= 3) flag.mutate({ card, reason: reason.trim() })
           }}
           className="flex flex-col gap-1.5"
         >
@@ -338,7 +339,7 @@ function FlagDialog({ card, onClose }: { card: Card | null; onClose: () => void 
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="flag-form" disabled={!reason.trim() || flag.isPending}>
+          <Button type="submit" form="flag-form" disabled={reason.trim().length < 3 || flag.isPending}>
             Flag card
           </Button>
         </DialogFooter>
@@ -398,7 +399,7 @@ export default function DigestPage() {
           setNotNowFor(c.rec_id)
           break
         case 'l':
-          if (c.state === 'accepted' || c.state === 'contacted' || c.state === 'need_lead') return
+          if (c.state === 'accepted' || c.state === 'contacted' || c.state === 'reassigned' || me.role !== 'seller') return
           decide.mutate({ card: c, decision: 'need_lead' })
           break
         case 'f':
@@ -414,7 +415,7 @@ export default function DigestPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cards, index, decide, focusCard, navigate])
+  }, [cards, index, decide, focusCard, navigate, me.role])
 
   const provGp = provOf(digest.data?.provenance, 'est_gp', 'synthetic')
 

@@ -13,7 +13,7 @@ export function CommandPalette({ me, open, onOpenChange }: { me: Me; open: boole
   const { theme } = usePrefs()
   const [q, setQ] = useState('')
   const deferred = useDeferredValue(q)
-  const canSearch = me.role !== 'partner'
+  const canSearch = me.role !== 'partner' && me.role !== 'solution_lead' // the account search API serves seller, head, finance
   const accounts = useAccountSearch(canSearch ? deferred : '', { minLength: 2 })
 
   const run = (fn: () => void) => {

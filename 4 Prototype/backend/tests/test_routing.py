@@ -86,7 +86,7 @@ def test_decisions_follow_the_state_machine_and_are_audited(a0):
     rec = cards(a0, state="created")[0]["rec_id"]
     with pytest.raises(ValueError, match="reason"):
         routing.decide(a0, rec, "s.rao", "not_now")
-    with pytest.raises(ValueError, match="cannot won"):
+    with pytest.raises(ValueError, match="Cannot mark as won a card that is created"):
         routing.decide(a0, rec, "s.rao", "won")
     with pytest.raises(LookupError):
         routing.decide(a0, "R-missing", "s.rao", "accept")

@@ -23,6 +23,8 @@ from pwdlib import PasswordHash
 from . import audit
 
 DEV = os.environ.get("GAPSENSE_DEV") == "1"
+# One-click demo sign-in (no password). Only on the local plain-http demo build, never in production.
+DEMO_LOGIN = DEV and os.environ.get("GAPSENSE_DEMO_LOGIN", "1") == "1"
 COOKIE = "gs_session" if DEV else "__Host-gs_session"  # __Host- requires Secure, so plain-http dev drops it
 ROLES = frozenset({"seller", "solution_lead", "sales_head", "finance", "partner"})
 ALL_ACCESS_ROLES = frozenset({"sales_head", "finance"})
@@ -194,6 +196,23 @@ def login(con: sqlite3.Connection, user_id: str, password: str, request: Request
         con.commit()
 
     _release(keys, now)
+    return _start_session(con, row, request, response, "auth.login")
+
+
+def demo_login(con: sqlite3.Connection, user_id: str, request: Request, response: Response) -> dict:
+    """Local demo only: sign in as a seeded user with one click. 404 unless DEMO_LOGIN."""
+    if not DEMO_LOGIN:
+        raise HTTPException(404, "Not found")
+    _check_same_origin(request)
+    row = con.execute("SELECT user_id, name, role, party_id, branch FROM users WHERE user_id = ?",
+                      (user_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "No such demo user")
+    return _start_session(con, row, request, response, "auth.demo_login")
+
+
+def _start_session(con: sqlite3.Connection, row, request: Request, response: Response, action: str) -> dict:
+    ip, now = _client_ip(request), _now()
     old = request.cookies.get(COOKIE)
     if old:
         _sessions.pop(old, None)
@@ -206,7 +225,7 @@ def login(con: sqlite3.Connection, user_id: str, password: str, request: Request
     _sessions[token] = _Session(user, now, now)
     response.set_cookie(COOKIE, token, max_age=ABSOLUTE_TIMEOUT, path="/", secure=not DEV,
                         httponly=True, samesite="strict")
-    audit.append(con, user.user_id, "auth.login", detail={"ip": ip, "sid": _sid_ref(token)})
+    audit.append(con, user.user_id, action, detail={"ip": ip, "sid": _sid_ref(token)})
     return user.public()
 
 

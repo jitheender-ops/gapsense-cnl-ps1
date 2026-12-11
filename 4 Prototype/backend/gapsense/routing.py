@@ -38,6 +38,8 @@ DECISIONS = {   # decision -> (allowed from-states, to-state)
     "won": ({"accepted", "contacted"}, "won"),
     "not_now": (set(OPEN), "rejected"),
 }
+VERB = {"accept": "accept", "need_lead": "ask for a Solution Lead", "contacted": "log contact", "won": "mark as won",
+        "not_now": "mark not now"}
 
 
 # ---------------------------------------------------------------- business-day calendar
@@ -213,7 +215,9 @@ def decide(con, rec_id: str, user: str, decision: str, reason: str | None = None
         raise LookupError(rec_id)
     allowed, to = DECISIONS[decision]
     if row["state"] not in allowed:
-        raise ValueError(f"cannot {decision} a recommendation in state {row['state']}")
+        can = [VERB[d] for d, (frm, _) in DECISIONS.items() if row["state"] in frm]
+        raise ValueError(f"Cannot {VERB[decision]} a card that is {row['state']}"
+                         + (f"; you can {' or '.join(can)}" if can else ""))
     today = as_of or date.today().isoformat()
     owner = (row["solution_lead"] or escalation_owner(con, row["party_id"])) if decision == "need_lead" else row["owner_user"]
     due = {"accept": add_business_days(today, 1), "need_lead": add_business_days(today, 1),
