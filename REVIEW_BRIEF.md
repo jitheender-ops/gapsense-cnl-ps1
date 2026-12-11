@@ -450,7 +450,7 @@ Sizes come from `sqlite3 B/data/gapsense.db`.
 
 - **Templates:** `rank.TEMPLATES` (`rank.py:35`) for card text, and `api.WA` (`api.py` near `:735`) for the WhatsApp digest.
 - **Language selection:** `GET /api/digest?lang=` and `/api/whatsapp/{id}?lang=` re-render from `facts`. Stored `reason_text` is English.
-- **WhatsApp body:** capped at 1,024 characters (`WA_MAX_CHARS`, `api.py:36`); it carries no customer names.
+- **WhatsApp body:** capped at 1,024 characters (`WA_MAX_CHARS`, `api.py:36`); since 11 Dec it lists the same top 5 cards as Today, each with its account name; sole proprietors keep their coded name, as on Today.
 
 ### 2.8 ERP mock: `B/gapsense/erp.py`
 
@@ -633,7 +633,7 @@ Source: `B/gapsense/business_case.py`. Deck slide 12, A7 (slide 20), slide 2 and
 | conservative | 2%, standard mix, 300 contracts | −0.0356 | −₹0.04; "≈ breakeven" (A7) |
 | base | 5%, 800 contracts | 1.1510 (annuity 0.64) | ₹1.15 |
 | upside | 10%, 1,500 contracts | 3.0219 | ₹3.02 |
-| base, solution GM 7% / 13% | | 0.9260 / 1.3760 | +₹0.93 / **+₹1.37** (1.376 would round to 1.38) |
+| base, solution GM 7% / 13% | | 0.9260 / 1.3760 | +₹0.93 / **+₹1.38** (decks corrected from the truncated 1.37 on 11 Dec) |
 | max loss if stopped at month 6 | build midpoint ₹50 lakh + 6 months × ₹0.8 Cr/yr | 0.90 | "≈ ₹0.9 Cr (≈1.3% of FY26 PAT)" (slides 2, 12, A5) |
 
 **Worst case, status at writing:** until today the code claimed −0.61 was "not reproducible". It now reproduces it from the definition in `3 Research/reports/CNL account brain v6.md:163`. It was added as a fourth scenario (`SCENARIOS`, `:41`). Slide 12 and A7 were relabelled to state that definition.
@@ -813,7 +813,7 @@ For each item: what to check, and how.
 
 ### 7.5 Rounding claims in the deck
 
-- **1.376 → "+₹1.37":** truncated, not rounded; the docstring admits it.
+- **1.376 → "+₹1.38":** now rounded in every deck and in the app (was truncated to 1.37 before 11 Dec).
 - **−0.6056:** "−₹0.61" on slide 12 vs "−₹0.6 Cr" on A6.
 - **Conservative −0.0356:** "−₹0.04" vs "≈ breakeven".
 - **Sample size:** rounded to the nearest account rather than up (2,942.6 → 2,943). The conventional ceiling is the same here, but ceil would give 6,510 at 22%.

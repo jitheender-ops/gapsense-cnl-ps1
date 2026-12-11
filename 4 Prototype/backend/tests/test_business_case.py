@@ -22,7 +22,7 @@ def test_base_breakdown_shows_annuity():
 def test_solution_margin_sensitivity():
     s = bc.solution_margin_sensitivity()
     assert s[0.07] == pytest.approx(0.93, abs=0.005)
-    assert s[0.13] == pytest.approx(1.37, abs=0.01)  # computes to 1.376; deck shows 1.37
+    assert s[0.13] == pytest.approx(1.38, abs=0.005)  # computes to 1.376; deck shows 1.38
 
 
 def test_worst_case_reproduces_the_deck_from_its_stated_assumptions():

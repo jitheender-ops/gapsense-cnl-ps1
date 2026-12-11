@@ -158,7 +158,7 @@ v5 applied the *average* company mix to incremental revenue, which contradicts t
 | Annuity profit (300 / 800 / 1,500 contracts) | ₹0.24 Cr | ₹0.64 Cr | ₹1.20 Cr |
 | **Total** | **₹0.76 Cr** | **₹1.95 Cr** | **₹3.82 Cr** |
 | **After ~₹0.8 Cr running cost** | **≈ breakeven (−₹0.04 Cr)** | **+₹1.15 Cr** | **+₹3.02 Cr** |
-| Base case with solution margin 7% / 13% | — | +₹0.93 / +₹1.37 Cr | — |
+| Base case with solution margin 7% / 13% | — | +₹0.93 / +₹1.38 Cr | — |
 
 **Worst case (shown openly):** lift only 2%, all of it enterprise box at 2.5%, Zicom and Honeywell both lost so only 100 annuity contracts: total ₹0.19 Cr, **−₹0.61 Cr a year after running cost**.
 

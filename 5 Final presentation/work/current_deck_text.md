@@ -413,7 +413,7 @@ A7 · Assumptions and limitations
 | Incremental gross margin | Channel 6.5%, solution 10% (sensitivity 7-13%), enterprise 2.5%; blended 6.75%. CFO ranges disclosed for H1 FY26 |
 | Funding and overlay | 55 net WC days × 9% = 1.36% of incremental revenue; overlay 0.5% of solution revenue |
 | Annuity and cost | ₹40,000 contracts at 20% margin (300 / 800 / 1,500); running cost ~₹0.8 Cr/yr; build ₹40-60 lakh |
-| Scenario results | Worst case −₹0.61 Cr (2% lift, all box sales at 2.5%, 100 contracts); conservative ≈ breakeven; base +₹1.15 Cr; upside +₹3.02 Cr; base with solution margin 7%/13%: +₹0.93 / +₹1.37 Cr |
+| Scenario results | Worst case −₹0.61 Cr (2% lift, all box sales at 2.5%, 100 contracts); conservative ≈ breakeven; base +₹1.15 Cr; upside +₹3.02 Cr; base with solution margin 7%/13%: +₹0.93 / +₹1.38 Cr |
 | Evidence limits | UCI is UK wholesale data; offline results are propensity, not causal uplift; synthetic results labelled |
 | Company facts | Public filings and CRISIL only; no CNL internal data used; ERP described as "Microsoft Business Center" |
 | Dependencies | Zicom and Infinova proposed; Honeywell licence renewal due March 2027; design depends on none of them |

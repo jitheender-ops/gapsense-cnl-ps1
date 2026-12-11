@@ -6,7 +6,7 @@ Every input is an A7 assumption meant to be replaced with CNL data. Result in â‚
              + contracts x annuity_value x annuity_margin  -  running cost,    R = base x lift
 
 This reproduces the deck: conservative -0.04, base +1.15, upside +3.02, base with solution margin
-7% / 13% -> +0.93 / +1.37 (the 13% case computes to 1.376; the deck shows 1.37, truncated).
+7% / 13% -> +0.93 / +1.38 (the 13% case computes to 1.376, rounded to 1.38 in the deck and the app).
 
 Worst case -0.61 (computes to -0.606): lift only 2%, all of it enterprise box sales at 2.5%, and only
 100 annuity contracts (Zicom and Honeywell both lost). It is a full-year outcome, a different figure

@@ -15,15 +15,15 @@ Open **http://localhost:5179** and click any demo account to sign in (no passwor
 | `sai` | Partner (Sai Secure Systems) | Design a site, register it, see protected projects |
 | `s.rao` | Seller, Mumbai | Today's ranked cards, WhatsApp preview, Hindi and Telugu |
 | `sl.surveillance` | Solution Lead | Cards escalated to them after 7 business days |
-| `head` | Sales head | Dashboard, Advance time, Evidence |
-| `fin` | Finance | Steward queue (merge fixes), audit chain check |
+| `head` | Sales head | Dashboard, Advance time, escalated cards in Today, Evidence |
+| `fin` | Finance | Steward queue (merge fixes), audit chain check, credit kill switch |
 
 ## The 5-minute path (every step checked on 11 Dec)
 1. **Join** (`head` or `s.rao`, Accounts or Ctrl+K): search "Sai Secure". Two division records (Market Entry by GSTIN, Enterprise by PAN) join into one account automatically; the third (Brand) has a **mistyped GSTIN**, so it waits in the steward queue (`fin`) with the suggested fix.
 2. **Partner designs a site** (`sai`, Design a site): type a site in your own words, e.g. *"office, 3 floors, 40 cameras, 30-day recording, government"*. The builder returns a certified bill of materials (13 lines for this example) with the partner's recurring share. Register it: protected for 90 days.
 3. **Spot and rank** (`s.rao`, Today): the **Andheri office** card is second in today's list: 6 of 9 components, no cabling or AMC; ₹1,88,200 order, ₹40,460 gross profit, ₹1,046 per day of working capital. Each card says why it is there.
-4. **Route**: open the WhatsApp preview, switch Hindi or Telugu, press **Accept** (logged in the audit chain).
-5. **Escalate** (`head`, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead). Sign in as `sl.surveillance` to see them land.
+4. **Route**: open the WhatsApp preview (the same top 5 cards as Today, each with its account), switch Hindi or Telugu, press **Accept** (logged in the audit chain).
+5. **Escalate** (`head`, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead, or to the sales head where the account has none). Press **Act on these in Today** to work the head's share, or sign in as `sl.surveillance` to see the Solution Lead's. Do this step after step 3: once the clock moves, Today's list changes.
 6. **Prove** (`head`, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, power calculator, business case. The UCI real-data backtest and the trade-off curve for the value weight (default 0.25) show when `backend/data/eval_uci.json` is present (see below).
 
 ## Try your own inputs
@@ -35,11 +35,13 @@ Nothing is tied to the scripted data. For example:
 Bad input gets a plain error message, never a crash (344 ad-hoc checks on 11 Dec, no server errors).
 
 ## Before the panel
-- `run_demo.sh` warns if `backend/data/eval_uci.json` is missing. Make it with `.venv/bin/python -m scripts.backtest_uci data/uci/online_retail_II.xlsx` in `backend/` (the UCI file is not in the repo). A rebuild keeps it.
+- **Real-data evidence (one time):** download *Online Retail II* from https://archive.ics.uci.edu/dataset/502/online+retail+ii, unzip it and put `online_retail_II.xlsx` in `backend/data/uci/` (or leave it in Downloads). The next `./run_demo.sh` builds `backend/data/eval_uci.json` from it and keeps it across rebuilds. The data file is not in the repo (licence and size).
 - **Run engines** on the dashboard asks before it runs: it rebuilds every card and changes the counts.
+- **Kill switch** (`fin`, any account): holds that account's new cards at once; cards a seller already accepted or contacted stay with the seller.
+- Run `./run_demo.sh --fresh` before each panel so the clock and cards start from 8 Dec.
 
 ## Checks you can run
 ```bash
-cd "4 Prototype/backend" && .venv/bin/python -m pytest -q    # 244 passed
-cd "4 Prototype/frontend" && npm test                        # 10 passed
+cd "4 Prototype/backend" && .venv/bin/python -m pytest -q    # 246 passed
+cd "4 Prototype/frontend" && npm test                        # 12 passed
 ```

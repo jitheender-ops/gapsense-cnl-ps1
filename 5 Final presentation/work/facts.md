@@ -83,7 +83,7 @@ from the prototype's data or code on 10 Dec 2026; the source is in brackets.
   (5% significance, 80% power); 6,509 per arm for 20→22%; 25,582 for 20→21%. [business_case.mde_table]
 - Annual profit after ₹0.8 Cr running cost: worst case −₹0.61 Cr (2% lift, all of it box sales at 2.5%
   margin, only 100 annuity contracts); conservative (2% lift) −₹0.04 Cr (≈ breakeven); base (5% lift)
-  +₹1.15 Cr; upside (10% lift) +₹3.02 Cr. Base with solution margin 7% / 13%: +₹0.93 / +₹1.37 Cr.
+  +₹1.15 Cr; upside (10% lift) +₹3.02 Cr. Base with solution margin 7% / 13%: +₹0.93 / +₹1.38 Cr.
 - Inputs: ₹500 Cr in-scope base; incremental mix 50% channel (6.5% gross margin), 30% solution (10%), 20%
   enterprise (2.5%); 55 working-capital days × 9%; annuity contracts ₹40,000 at 20% margin (300 / 800 /
   1,500 for conservative / base / upside); build ₹40–60 lakh.

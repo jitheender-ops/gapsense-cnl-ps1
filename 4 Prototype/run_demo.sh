@@ -35,9 +35,23 @@ if [[ $FRESH == 1 || ! -f data/gapsense.db ]]; then
   .venv/bin/python -m scripts.build_world
 fi
 
+# ---- real-data evidence (UCI Online Retail II): built once, kept across rebuilds
 if [[ ! -f data/eval_uci.json ]]; then
-  echo "Note: data/eval_uci.json is missing, so Evidence will show 'Backtest not run yet' for the UCI section."
-  echo "      Make it with: (cd backend && .venv/bin/python -m scripts.backtest_uci data/uci/online_retail_II.xlsx)"
+  UCI=""
+  for f in data/uci/online_retail_II.xlsx data/online_retail_II.xlsx "$HOME/Downloads/online_retail_II.xlsx"; do
+    [[ -f "$f" ]] && { UCI="$f"; break; }
+  done
+  if [[ -n "$UCI" ]]; then
+    say "Running the real-data backtest on $UCI (one time, a few minutes)"
+    .venv/bin/python -m scripts.backtest_uci "$UCI" || echo "The real-data backtest failed; Evidence will show the synthetic test only."
+  else
+    echo
+    echo "The real-data evidence is not set up yet. Evidence will show the synthetic test only."
+    echo "To add it (one time):"
+    echo "  1. Download 'Online Retail II' from https://archive.ics.uci.edu/dataset/502/online+retail+ii"
+    echo "  2. Unzip it and put online_retail_II.xlsx in 4 Prototype/backend/data/uci/ (or leave it in Downloads)"
+    echo "  3. Run ./run_demo.sh again. It builds data/eval_uci.json and keeps it from then on."
+  fi
 fi
 
 # ---- frontend
