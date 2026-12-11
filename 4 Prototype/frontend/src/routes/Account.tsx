@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { CardRow } from '@/components/CardBits'
 import { CreditChip, CreditFacts, KillSwitch } from '@/components/Credit'
+import { Diagnose } from '@/components/Diagnose'
 import { JoinView } from '@/components/JoinView'
 import { Prov } from '@/components/Prov'
 import { provOf } from '@/lib/prov'
@@ -116,11 +117,13 @@ export default function AccountPage() {
         {a.credit ? <CreditChip credit={a.credit} /> : null}
       </header>
 
+      <Diagnose account={a} />
+
       <Section title="One account, joined across divisions" aside="Same PAN = same company; same GSTIN = same registration">
         <JoinView account={a} />
       </Section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Section title="Projects" aside={a.projects.length ? 'Solution components owned per site' : undefined}>
             {a.projects.length === 0 ? (

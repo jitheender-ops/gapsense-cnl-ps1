@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { classify, diagnose } from '../src/lib/diagnose.ts'
+import type { Account360 } from '../src/lib/types.ts'
+
+// Sai Secure Systems as the demo world has it on 8 Dec 2026 (trimmed to the fields the diagnosis reads).
+const slots = ['ip_camera', 'nvr', 'storage_hdd', 'poe_switch', 'display', 'ups', 'cabling', 'amc', 'monitoring']
+const sai = {
+  party: { party_id: 'P000001', legal_name: 'Sai Secure Systems Pvt Ltd' },
+  source_accounts: [
+    { src_id: 'BR-C00001', division: 'brand', raw_name: 'M/s Sai Secure Systems', raw_gstin: '27AABCS4326M1Z0', gstin_fix: '27AABCS4826M1Z0', match_method: null, match_score: 1 },
+    { src_id: 'EN-C00001', division: 'enterprise', raw_name: 'SAI SECURE SYS PVT LTD', raw_gstin: null, gstin_fix: null, match_method: 'pan', match_score: 1 },
+  ],
+  categories: [{ category: 'pc', bought: false, value_12m: 0 }],
+  projects: [
+    {
+      project_id: 'PRJ1', end_customer: 'Andheri office', site_desc: 'office, 3 floors, 40 cameras, 30-day recording',
+      template: 'surveillance', status: 'registered', expires_at: '2027-03-01', x_of_n: '6 of 9',
+      coverage: slots.map((slot, i) => ({ slot, owned: i < 6 })),
+    },
+  ],
+  subscriptions: [
+    { sub_id: 'S1', kind: 'licence', product_name: 'Kaspersky', expiry_date: '2025-12-29', days_to_expiry: -344, reseller_id: null, value: 1 },
+    { sub_id: 'S2', kind: 'licence', product_name: 'Kaspersky', expiry_date: '2026-12-29', days_to_expiry: 21, reseller_id: null, value: 1 },
+  ],
+  credit: { status: 'ok', unused_limit: 1, overdue_days: 0 },
+  open_cards: [
+    { rec_id: 'R1', engine: 'solution_gap', project_id: 'PRJ1', est_gp: 40460, state: 'created', category: 'cabling + amc', product_name: 'Cable', reason_text: '' },
+    { rec_id: 'R2', engine: 'cross_sell', project_id: null, est_gp: 37200, state: 'created', category: 'pc', product_name: 'Workstation', reason_text: 'r' },
+  ],
+} as unknown as Account360
+
+test('the note picks the kind of gap, on whole words', () => {
+  assert.equal(classify('Cameras at the Andheri office stopped recording at night')[0].kind, 'site')
+  assert.equal(classify('Their antivirus licence runs out this month')[0].kind, 'renewal')
+  assert.equal(classify('Brand division invoices show a different GSTIN')[0].kind, 'records')
+  assert.deepEqual(classify('The company wants a call'), []) // "pan" inside "company" is not a hit
+})
+
+test('a site gap lists the missing parts, the card profit and a time to close', () => {
+  const d = diagnose(sai, 'cameras not recording at night')
+  assert.equal(d.main.kind, 'site')
+  const g = d.main.gaps[0]
+  assert.equal(g.title, 'Andheri office: add cabling, AMC and monitoring')
+  assert.equal(g.gp, 40460)
+  assert.equal(g.estimate.label, 'About 7 business days') // contact 1 + quote 1 + delivery 2 + cabling 3 floors
+})
+
+test('renewal ignores the lapsed licence that was renewed, and records fixes take minutes', () => {
+  const r = diagnose(sai, 'licence expiring').main
+  assert.deepEqual(r.gaps.map((g) => g.estimate.deadline), ['Must finish within 21 days'])
+  const rec = diagnose(sai, 'GST mismatch on invoices').main
+  assert.equal(rec.gaps.length, 1)
+  assert.equal(rec.gaps[0].estimate.label, 'About 10 minutes')
+})
+
+test('with no clear words it falls back to what the data shows and lists the rest', () => {
+  const d = diagnose(sai, 'hello')
+  assert.equal(d.fromWords, false)
+  assert.ok(d.others.length >= 2)
+})
