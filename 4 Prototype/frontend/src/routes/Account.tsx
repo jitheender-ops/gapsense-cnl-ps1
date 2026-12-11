@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { CardRow } from '@/components/CardBits'
 import { CreditChip, CreditFacts, KillSwitch } from '@/components/Credit'
@@ -11,7 +11,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { api } from '@/lib/api'
 import { formatDate, formatINRShort, humanize } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
-import { useUser } from '@/lib/session'
+import { homeFor, ROLE_LABEL, useDemoUsers, useUser } from '@/lib/session'
+import { ArrowLeft } from '@/lib/icons'
+import { Button } from '@/components/ui/button'
 import type { Account360 } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -62,28 +64,51 @@ function openLabel(cards: Account360['open_cards']): string {
   return held ? `${open} open, ${held} held` : `${open} open`
 }
 
+/** Goes back where the user came from; opened from a link with no history, it goes to the role's home screen. */
+function BackButton() {
+  const navigate = useNavigate()
+  const home = homeFor(useUser().role)
+  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+  return (
+    <Button variant="ghost" size="sm" className="-ml-2 self-start text-muted-foreground" onClick={() => (canGoBack ? navigate(-1) : navigate(home))}>
+      <ArrowLeft aria-hidden /> Back
+    </Button>
+  )
+}
+
 export default function AccountPage() {
   const { partyId = '' } = useParams()
   const { lang } = usePrefs()
   const me = useUser()
+  const people = useDemoUsers().data?.users
   const q = useQuery({
     queryKey: ['account', partyId, lang],
     queryFn: ({ signal }) => api<Account360>(`/accounts/${encodeURIComponent(partyId)}?lang=${lang}`, { signal }),
   })
 
   if (q.isPending) return <BlockSkeleton rows={5} />
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  if (q.isError)
+    return (
+      <div className="flex flex-col gap-3">
+        <BackButton />
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      </div>
+    )
   const a = q.data
   const p = a.party
   const prov = (f: string) => provOf(a.provenance, f, 'synthetic')
+  const ownerRole = p.owner_user === me.user_id ? me.role : people?.find((u) => u.user_id === p.owner_user)?.role
+  const ownerLabel = ownerRole ? (ROLE_LABEL[ownerRole as keyof typeof ROLE_LABEL] ?? humanize(ownerRole)).toLowerCase() : null
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <BackButton />
+      <header className="-mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{p.legal_name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {[humanize(p.constitution), humanize(p.segment), humanize(p.kind), p.city].filter(Boolean).join(', ')}. Owner {p.owner_user}.
+            {[humanize(p.constitution), humanize(p.segment), humanize(p.kind), p.city].filter(Boolean).join(', ')}. Owner: {p.owner_user}
+            {ownerLabel ? ` (${ownerLabel})` : ''}.
             {p.opted_in ? ' Opted in to messages.' : ''}
           </p>
         </div>
@@ -98,7 +123,7 @@ export default function AccountPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Section title="Projects" aside={a.projects.length ? 'Solution components owned per site' : undefined}>
             {a.projects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No registered projects. Partners register sites from the BOM builder.</p>
+              <p className="text-sm text-muted-foreground">No registered projects. Partners register sites from Design a site.</p>
             ) : (
               <ul className="flex flex-col gap-4">
                 {a.projects.map((pr) => (
@@ -168,7 +193,7 @@ export default function AccountPage() {
                       <p className="truncate text-sm font-medium">{s.product_name}</p>
                       <p className="text-xs text-muted-foreground">
                         {humanize(s.kind)}, expires {formatDate(s.expiry_date)}
-                        {s.reseller_id ? `, reseller ${s.reseller_id}` : ''}
+                        {s.reseller_id === p.party_id ? ', reseller: this account' : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">

@@ -3,6 +3,7 @@
 // Add an icon here (export name = its lucide-react name) before importing it from '@/lib/icons'.
 export type { LucideIcon } from 'lucide-react'
 export { default as AlertTriangle } from 'lucide-react/icons/triangle-exclamation-point'
+export { default as ArrowLeft } from 'lucide-react/icons/arrow-left'
 export { default as ArrowDown } from 'lucide-react/icons/arrow-down'
 export { default as ArrowRight } from 'lucide-react/icons/arrow-right'
 export { default as ArrowUp } from 'lucide-react/icons/arrow-up'

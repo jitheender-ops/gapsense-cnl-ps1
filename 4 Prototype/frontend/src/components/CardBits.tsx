@@ -3,7 +3,7 @@ import { Compass, ShieldAlert } from '@/lib/icons'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SlaPill } from '@/components/Signature'
-import { actionTitle, contextTitle, ENGINE_LABEL } from '@/lib/cards'
+import { actionTitle, contextTitle, ENGINE_LABEL, flagHint, stripExplorationTag } from '@/lib/cards'
 import { formatINR, formatShortDate, humanize } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
 import type { Card } from '@/lib/types'
@@ -15,27 +15,45 @@ export function GuardrailChips({ card }: { card: Card }) {
   if (!card.guardrail_flags.length && !card.exploration) return null
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="Safety checks">
-      {card.guardrail_flags.map((f) => (
-        <li key={f}>
+      {card.guardrail_flags.map((f) => {
+        const hint = flagHint(f, card)
+        const badge = (
           <Badge
             variant="outline"
-            className={cn('rounded-md font-normal', HOLD.test(f) ? 'border-warning/40 bg-warning-panel text-warning-ink' : 'bg-muted/60 text-muted-foreground')}
+            tabIndex={hint ? 0 : undefined}
+            className={cn(
+              'rounded-md font-normal',
+              hint && 'cursor-help',
+              HOLD.test(f) ? 'border-warning/40 bg-warning-panel text-warning-ink' : 'bg-muted/60 text-muted-foreground',
+            )}
           >
             {HOLD.test(f) ? <ShieldAlert aria-hidden /> : null}
             {humanize(f)}
           </Badge>
-        </li>
-      ))}
+        )
+        return (
+          <li key={f}>
+            {hint ? (
+              <Tooltip>
+                <TooltipTrigger asChild>{badge}</TooltipTrigger>
+                <TooltipContent className="max-w-64">{hint}</TooltipContent>
+              </Tooltip>
+            ) : (
+              badge
+            )}
+          </li>
+        )
+      })}
       {card.exploration ? (
         <li>
           <Tooltip>
             <TooltipTrigger asChild>
               <Badge variant="outline" tabIndex={0} className="cursor-help rounded-md border-primary/30 bg-info-panel font-normal text-info-ink">
-                <Compass aria-hidden /> Exploration
+                <Compass aria-hidden /> Exploration (not ranked)
               </Badge>
             </TooltipTrigger>
             <TooltipContent className="max-w-64">
-              Part of the exploration share: shown outside strict rank order so the model keeps learning which gaps convert.
+              Picked to learn about an untested account, not by rank. Its ₹ per day is expected profit after likelihood.
             </TooltipContent>
           </Tooltip>
         </li>
@@ -45,12 +63,13 @@ export function GuardrailChips({ card }: { card: Card }) {
 }
 
 /** Reason text is always rendered as text. Hindi and Telugu templates await native review. */
-export function ReasonText({ text, className }: { text: string; className?: string }) {
+export function ReasonText({ text, className, exploration }: { text: string; className?: string; exploration?: boolean }) {
   const { lang } = usePrefs()
+  const shown = exploration ? stripExplorationTag(text) : text
   return (
     <p className={cn('text-sm leading-relaxed text-muted-foreground', className)} lang={lang}>
       <span className="font-medium text-foreground/80">Why: </span>
-      {text}
+      {shown}
       {lang !== 'en' ? <span className="ml-1.5 text-xs italic">(translation pending native-speaker review)</span> : null}
     </p>
   )
@@ -79,7 +98,7 @@ export function CardRow({ card, showOwner }: { card: Card; showOwner?: boolean }
           {actionTitle(card)} <span className="text-muted-foreground">· est. gross profit</span>{' '}
           <span className="num font-medium">{formatINR(card.est_gp)}</span>
         </p>
-        <ReasonText text={card.reason_text} className="line-clamp-2 text-xs" />
+        <ReasonText text={card.reason_text} exploration={card.exploration} className="line-clamp-2 text-xs" />
         <GuardrailChips card={card} />
       </div>
       <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">

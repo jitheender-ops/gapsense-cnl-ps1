@@ -74,7 +74,10 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
       </div>
       <fieldset className="flex flex-col gap-3 rounded-lg bg-muted/60 p-4">
         <legend className="sr-only">What we understood</legend>
-        <p className="text-sm font-medium">What we understood (edit if wrong)</p>
+        <p className="text-sm font-medium">What we understood</p>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          Quick preview. The builder also reads number words, Hindi and typos on the next step; edit only to override.
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 flex flex-col gap-1.5">
             <Label htmlFor="f-type">Site type</Label>
@@ -114,29 +117,42 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
 }
 
 const SITE_LABEL: Record<string, string> = {
-  resolution_mp: 'Resolution (MP)', avg_run_m: 'Average cable run (m)', backup_min: 'UPS backup (min)', hours_per_day: 'Recording hours a day',
-  retention_days: 'Recording days', is_government: 'Government site', outdoor_cameras: 'Outdoor cameras', assumed: 'Assumed (edit if wrong)',
+  resolution_mp: 'Resolution (MP)', avg_run_m: 'Average cable run (m)', backup_min: 'UPS backup (min)', hours_per_day: 'Hours per day',
+  retention_days: 'Recording days', is_government: 'Government site', outdoor_cameras: 'Outdoor cameras', assumed: 'Assumed defaults',
+  codec: 'Codec', site_type: 'Site type', floors: 'Floors', cameras: 'Cameras',
 }
+
+/** The server lists assumed fields as raw names ("hours_per_day, codec"); show their labels instead. */
+const fieldLabels = (v: unknown) =>
+  (Array.isArray(v) ? v.map(String) : String(v).split(','))
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => SITE_LABEL[x] ?? humanize(x))
+    .join(', ')
+
+const ASSUMED_WARNING = /^assumed defaults:/i
 
 function BomStep({ bom }: { bom: BomResponse }) {
   const share = bom.partner_recurring_share
+  // The "Assumed defaults" chip above already lists these, so the matching warning line would repeat it.
+  const warnings = bom.warnings.filter((w) => !ASSUMED_WARNING.test(w))
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-wrap gap-1.5" aria-label="Site as read by the builder">
         {Object.entries(bom.site)
-          .filter(([k]) => k !== 'desc')
+          .filter(([k, v]) => k !== 'desc' && !(k === 'assumed' && !fieldLabels(v)))
           .map(([k, v]) => (
             <li key={k} className="rounded-md bg-muted px-2 py-1 text-xs">
               {SITE_LABEL[k] ?? humanize(k)}:{' '}
               <span className="font-medium">
-                {typeof v === 'boolean' ? (v ? 'yes' : 'no') : Array.isArray(v) ? v.map((x) => SITE_LABEL[String(x)] ?? humanize(String(x))).join(', ') : String(v)}
+                {typeof v === 'boolean' ? (v ? 'yes' : 'no') : k === 'assumed' || Array.isArray(v) ? fieldLabels(v) : String(v)}
               </span>
             </li>
           ))}
       </ul>
-      {bom.warnings.length ? (
+      {warnings.length ? (
         <ul className="flex flex-col gap-1.5" aria-label="Warnings">
-          {bom.warnings.map((w) => (
+          {warnings.map((w) => (
             <li key={w} className="flex items-start gap-2 rounded-md bg-warning-panel px-3 py-2 text-sm text-warning-ink">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {w}
             </li>
@@ -268,7 +284,8 @@ function RegisterStep({ reg, setReg, total, showErrors, today }: { reg: Reg; set
         </div>
         {total > VERIFY_ABOVE ? (
           <p className="rounded-lg bg-warning-panel p-4 text-sm text-warning-ink">
-            This project is above ₹10 lakh, so CNL verifies the end customer before protection starts. Usually within one business day.
+            This project is above ₹10 lakh, so the end customer is checked. A Solution Lead verifies registrations above ₹10 lakh
+            within 2 business days.
           </p>
         ) : null}
       </div>

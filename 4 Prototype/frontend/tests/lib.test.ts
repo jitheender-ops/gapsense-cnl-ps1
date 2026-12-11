@@ -75,3 +75,19 @@ test('a GSTIN typed with spaces or dashes is checked, not refused', () => {
   assert.deepEqual(checkGstin('09 AAAUP 8175A1ZG'), { ok: true })
   assert.deepEqual(checkGstin('09-aaaup-8175a1zg'), { ok: true })
 })
+
+test('site preview reads English number words and godown, like the server', async () => {
+  const { parseSite, wordsToDigits } = await import('../src/lib/site.ts')
+  assert.deepEqual(parseSite('godown with forty five camras, 2 flors'), {
+    site_type: 'warehouse',
+    floors: 2,
+    cameras: 45,
+    retention_days: null,
+    government: false,
+  })
+  assert.equal(parseSite('Logistics hub, one hundred and twenty cameras').cameras, 120)
+  assert.equal(parseSite('Clinic with twelve cams on three floors').site_type, 'hospital')
+  assert.equal(parseSite('Clinic with twelve cams on three floors').floors, 3)
+  assert.equal(wordsToDigits('two three'), '2 3')
+  assert.equal(parseSite('College campus, 30 cameras').cameras, 30)
+})

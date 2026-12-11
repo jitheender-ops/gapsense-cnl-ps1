@@ -45,7 +45,7 @@ function MyProjects() {
           </Button>
         }
       >
-        Register a site from the BOM builder to protect it for 90 days.
+        Register a site from Design a site to protect it for 90 days.
       </EmptyState>
     )
   return (

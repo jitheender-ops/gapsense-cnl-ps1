@@ -47,9 +47,16 @@ export function SlaChevrons({ counts, current }: { counts?: Record<string, numbe
 
 /** Compact inline marker for a card's stage. */
 export function SlaPill({ stage, overdue }: { stage: SlaStage; overdue?: boolean }) {
-  const tone = STAGES.find((s) => s.stage === stage)?.tone ?? 'early'
+  const info = STAGES.find((s) => s.stage === stage)
+  const tone = info?.tone ?? 'early'
+  const label = info ? `Stage ${stage} (business days): ${info.label}${overdue ? '. Overdue.' : ''}` : undefined
   return (
-    <span className={cn('chevron inline-flex h-6 items-center pr-4 pl-2 text-xs font-semibold', TONE[tone])}>
+    <span
+      className={cn('chevron inline-flex h-6 items-center pr-4 pl-2 text-xs font-semibold', TONE[tone])}
+      title={label}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+    >
       {stage}
       {overdue ? <span className="ml-1 font-normal">overdue</span> : null}
     </span>

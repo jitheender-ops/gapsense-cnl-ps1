@@ -16,6 +16,12 @@ export function CommandPalette({ me, open, onOpenChange }: { me: Me; open: boole
   const canSearch = me.role !== 'partner' && me.role !== 'solution_lead' // the account search API serves seller, head, finance
   const accounts = useAccountSearch(canSearch ? deferred : '', { minLength: 2 })
 
+  // Closing by any route (Escape, clicking outside, the shortcut, picking an item) starts the next search empty.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (!open) setQ('')
+  }
   const run = (fn: () => void) => {
     onOpenChange(false)
     setQ('')
