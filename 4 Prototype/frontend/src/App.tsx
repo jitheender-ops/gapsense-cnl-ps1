@@ -6,20 +6,21 @@ import { AppShell } from '@/components/AppShell'
 import { BlockSkeleton, ErrorState } from '@/components/States'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { usePrefs } from '@/lib/prefs'
+import { loadRoute } from '@/lib/routes'
 import { homeFor, NAV, queryClient, useMe } from '@/lib/session'
 import type { Role } from '@/lib/types'
 
 // Route-level code splitting: each screen is its own chunk; Recharts lives only in the
-// dashboard/evidence chunks.
-const Login = lazy(() => import('@/routes/Login'))
-const Digest = lazy(() => import('@/routes/Digest'))
-const Accounts = lazy(() => import('@/routes/Accounts'))
-const Account = lazy(() => import('@/routes/Account'))
-const Dashboard = lazy(() => import('@/routes/Dashboard'))
-const Evidence = lazy(() => import('@/routes/Evidence'))
-const Finance = lazy(() => import('@/routes/Finance'))
-const Build = lazy(() => import('@/routes/Build'))
-const Projects = lazy(() => import('@/routes/Projects'))
+// dashboard/evidence chunks. The loaders are shared with the app shell, which prefetches them.
+const Login = lazy(loadRoute.Login)
+const Digest = lazy(loadRoute.Digest)
+const Accounts = lazy(loadRoute.Accounts)
+const Account = lazy(loadRoute.Account)
+const Dashboard = lazy(loadRoute.Dashboard)
+const Evidence = lazy(loadRoute.Evidence)
+const Finance = lazy(loadRoute.Finance)
+const Build = lazy(loadRoute.Build)
+const Projects = lazy(loadRoute.Projects)
 
 const rolesFor = (path: string): Role[] => NAV.find((n) => n.to === path)?.roles ?? []
 

@@ -1,4 +1,4 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus } from '@/lib/icons'
 import type { Coverage, SlaStage } from '@/lib/types'
 import { humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'

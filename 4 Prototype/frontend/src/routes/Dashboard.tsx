@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-table'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { toast } from 'sonner'
-import { ArrowDown, ArrowUp, ArrowUpDown, Clock, FlaskConical, Loader2, Play } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Clock, FlaskConical, Loader2, Play } from '@/lib/icons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -248,6 +248,7 @@ export default function DashboardPage() {
 
   const d = q.data
   const prov = (f: string) => provOf(d.provenance, f, 'synthetic')
+  const maxEngineGp = Math.max(...d.by_engine.map((x) => x.gp), 1)
   const k = d.kpis
 
   return (
@@ -292,12 +293,11 @@ export default function DashboardPage() {
           {d.by_engine.length ? (
             <ul className="flex flex-col gap-3">
               {d.by_engine.map((e) => {
-                const max = Math.max(...d.by_engine.map((x) => x.gp), 1)
                 return (
                   <li key={e.engine} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-sm">
                     <span>{ENGINE_LABEL[e.engine] ?? humanize(e.engine)}</span>
                     <span className="h-2.5 rounded-full bg-muted">
-                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(e.gp / max) * 100}%` }} />
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(e.gp / maxEngineGp) * 100}%` }} />
                     </span>
                     <span className="num text-right text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{formatINRShort(e.gp)}</span> in {formatInt(e.count)} cards

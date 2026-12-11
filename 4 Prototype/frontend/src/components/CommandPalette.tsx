@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Building2, Languages, LogOut, MoonStar, Navigation } from 'lucide-react'
+import { Building2, Languages, LogOut, MoonStar, Navigation } from '@/lib/icons'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { useAccountSearch } from '@/lib/accounts'
 import { LANGS, setPrefs, usePrefs } from '@/lib/prefs'

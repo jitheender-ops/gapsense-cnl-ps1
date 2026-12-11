@@ -1,7 +1,7 @@
 import { useDeferredValue } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Search } from 'lucide-react'
+import { ChevronRight, Search } from '@/lib/icons'
 import { Input } from '@/components/ui/input'
 import { BlockSkeleton, EmptyState, ErrorState, PageHeader } from '@/components/States'
 import { useAccountSearch } from '@/lib/accounts'

@@ -12,7 +12,7 @@ import {
   type ReactElement,
   type ReactNode
 } from 'react';
-import { Check as CheckIcon, ChevronLeft, ChevronRight } from 'lucide-react'; // gapsense: lucide, not hugeicons
+import { Check as CheckIcon, ChevronLeft, ChevronRight } from '@/lib/icons'; // gapsense: lucide, not hugeicons
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 

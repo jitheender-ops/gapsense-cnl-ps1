@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert, MapPin } from 'lucide-react'
+import { CheckCircle2, CircleAlert, MapPin } from '@/lib/icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { checkGstin, firstDiff, panFromGstin } from '@/lib/gstin'
 import { humanize } from '@/lib/format'
