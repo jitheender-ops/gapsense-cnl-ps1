@@ -118,7 +118,6 @@ def test_concurrent_password_hashes_are_bounded(world, monkeypatch):
                 live[0] -= 1
             return False, None
     monkeypatch.setattr(auth, "_hasher", SlowHasher())
-    monkeypatch.setattr(auth, "_record_failure", lambda keys, now: None)
 
     def attempt(i):
         req = Request({"type": "http", "method": "POST", "path": "/api/login", "headers": [], "query_string": b"",
@@ -133,3 +132,19 @@ def test_concurrent_password_hashes_are_bounded(world, monkeypatch):
     for t in threads:
         t.join()
     assert 1 <= peak[0] <= 4
+
+
+def test_parallel_guesses_cannot_all_pass_the_lockout_check(monkeypatch):
+    # the limit is checked and the attempt counted in one locked step, before the slow hash (no TOCTOU)
+    auth._failures.clear()
+    keys = [("u:target", auth.MAX_FAILURES_USER), ("ip:10.9.9.9", auth.MAX_FAILURES_IP)]
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(auth._reserve(keys, 1_000.0))) for _ in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count(0) == auth.MAX_FAILURES_USER and all(r > 0 for r in results if r)
+    auth._release(keys, 1_000.0)                       # a correct password clears the user, frees one IP slot
+    assert "u:target" not in auth._failures and len(auth._failures["ip:10.9.9.9"]) == auth.MAX_FAILURES_USER - 1
+    auth._failures.clear()

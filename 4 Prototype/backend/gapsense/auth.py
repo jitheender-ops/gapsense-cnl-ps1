@@ -103,23 +103,43 @@ def _recent(key: str, now: float) -> deque | None:
 
 
 def _retry_after(keys: list[tuple[str, int]], now: float) -> int:
-    """Seconds until every key is under its limit; 0 = not locked."""
+    """Seconds until every key is under its limit; 0 = not locked. Caller holds _fail_lock."""
     wait = 0.0
-    with _fail_lock:
-        for key, limit in keys:
-            q = _recent(key, now)
-            if q and len(q) >= limit:
-                wait = max(wait, q[len(q) - limit] + LOCKOUT_WINDOW - now)
+    for key, limit in keys:
+        q = _recent(key, now)
+        if q and len(q) >= limit:
+            wait = max(wait, q[len(q) - limit] + LOCKOUT_WINDOW - now)
     return int(wait) + 1 if wait > 0 else 0
 
 
-def _record_failure(keys: list[tuple[str, int]], now: float) -> None:
+def _reserve(keys: list[tuple[str, int]], now: float) -> int:
+    """Check the limit and count this attempt as a failure in ONE locked step, before the slow hash: parallel
+    guesses cannot all pass the check first (TOCTOU). Returns seconds to wait (0 = go ahead); _release undoes it."""
     with _fail_lock:
+        wait = _retry_after(keys, now)
+        if wait:
+            return wait
         if len(_failures) > 10_000:  # bound memory under a spray of random user ids
             for k in list(_failures):
                 _recent(k, now)
         for key, _ in keys:
             _failures.setdefault(key, deque()).append(now)
+    return 0
+
+
+def _locked(keys: list[tuple[str, int]], now: float) -> bool:
+    with _fail_lock:
+        return bool(_retry_after(keys, now))
+
+
+def _release(keys: list[tuple[str, int]], now: float) -> None:
+    """A good password: clear the user's counter; take back only this attempt's IP slot (one good account
+    must not reset a spray from the same address)."""
+    with _fail_lock:
+        _failures.pop(keys[0][0], None)
+        q = _failures.get(keys[1][0])
+        if q is not None and now in q:
+            q.remove(now)
 
 
 # ---- sessions and CSRF -----------------------------------------------------------------
@@ -158,24 +178,22 @@ def login(con: sqlite3.Connection, user_id: str, password: str, request: Request
                       (user_id,)).fetchone()
     actor = row["user_id"] if row else "anonymous"  # never log a typed id that matches no user: it may be a password
 
-    wait = _retry_after(keys, now)
+    wait = _reserve(keys, now)
     if wait:  # not audited per attempt: the lockout itself was, and this path is unbounded
         raise HTTPException(429, "Too many failed attempts; try again later", headers={"Retry-After": str(wait)})
 
     with _hash_slots:
         ok, new_hash = _hasher.verify_and_update(password, row["pw_hash"] if row else _DUMMY_HASH)
-    if not (row and ok):
-        _record_failure(keys, now)
+    if not (row and ok):   # the reserved slot stays as the recorded failure
         audit.append(con, actor, "auth.fail", detail={"ip": ip})
-        if _retry_after(keys, now):
+        if _locked(keys, now):
             audit.append(con, actor, "auth.locked", detail={"ip": ip})
         raise HTTPException(401, "Invalid user id or password")
     if new_hash:  # argon2 parameters were raised since this hash was made
         con.execute("UPDATE users SET pw_hash = ? WHERE user_id = ?", (new_hash, user_id))
         con.commit()
 
-    with _fail_lock:
-        _failures.pop(keys[0][0], None)  # the IP counter stays: one good account must not reset a spray
+    _release(keys, now)
     old = request.cookies.get(COOKIE)
     if old:
         _sessions.pop(old, None)
