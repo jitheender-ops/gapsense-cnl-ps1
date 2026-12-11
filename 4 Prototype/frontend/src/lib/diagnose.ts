@@ -3,7 +3,7 @@
 // each with a time to close. Runs on the Account 360 the screen already loaded; nothing leaves the laptop.
 import type { Account360, Card } from './types.ts'
 
-export type GapKind = 'site' | 'expansion' | 'renewal' | 'records' | 'payment'
+export type GapKind = 'site' | 'expansion' | 'renewal' | 'records' | 'payment' | 'reach'
 
 export const KINDS: Record<GapKind, { label: string; means: string; words: string[] }> = {
   site: {
@@ -42,7 +42,15 @@ export const KINDS: Record<GapKind, { label: string; means: string; words: strin
   payment: {
     label: 'Payment or credit blocked',
     means: 'Orders are held because of overdue payments, a used-up credit limit or a Finance hold.',
-    words: ['credit', 'payment', 'overdue', 'outstanding', 'limit', 'dues', 'blocked', 'on hold', 'hold', 'paisa'],
+    words: ['credit', 'payment', 'overdue', 'outstanding', 'limit', 'dues', 'blocked', 'on hold', 'hold', 'paisa', 'advance'],
+  },
+  reach: {
+    label: 'Follow-up missing',
+    means: 'The customer is waiting on us or cannot get our messages: follow-ups past due, or no opt-in to messages.',
+    words: [
+      'no reply', 'not responding', 'no response', 'follow up', 'follow-up', 'call back', 'callback', 'whatsapp', 'message',
+      'waiting', 'ignored', 'unhappy', 'complain', 'complaint', 'angry', 'nobody came', 'koi nahi', 'jawab',
+    ],
   },
 }
 
@@ -64,7 +72,8 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 function days(steps: Step[]): string {
   const total = steps.reduce((s, x) => s + x.days, 0)
   if (total < 1) return `About ${Math.round(total * 8 * 60)} minutes`
-  return `About ${total} business day${total === 1 ? '' : 's'}`
+  const d = Math.round(total * 2) / 2 // half-day steps: a 10-minute step does not change the day count
+  return `About ${d} business day${d === 1 ? '' : 's'}`
 }
 
 /** Words in the note, scored per kind. Kinds with no hit are left out; best first. */
@@ -106,6 +115,18 @@ function siteSteps(missing: string[], cablingDays: number, where = ''): Step[] {
   ]
 }
 
+const MINUTES = (m: number) => m / 480 // business days in an 8-hour day
+
+/** What usually goes with a category the account already buys. A gap when bought, never the other, and no open card has it. */
+const COMPANIONS: Record<string, string[]> = {
+  ip_camera: ['amc', 'monitoring'],
+  nvr: ['storage_hdd', 'ups'],
+  network_switch: ['rack', 'cabling'],
+  server: ['storage_ssd', 'rack', 'ups', 'cooling'],
+  pc: ['endpoint_security', 'peripherals'],
+  storage_hdd: ['storage_ssd'],
+}
+
 const KIND_OF_ENGINE: Record<Card['engine'], GapKind> = { solution_gap: 'site', cross_sell: 'expansion', renewal: 'renewal' }
 
 /** One Today card's kind of gap and time to close. Cards carry no floor count, so cabling is sized at
@@ -145,24 +166,59 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
             estimate: { label: days(steps), steps },
           }
         })
+      const designed = a.projects.map((p) => `${p.end_customer} ${p.site_desc}`.toLowerCase())
+      const sites = a.registrations.flatMap((r) => r.sites)
+      const survey: Step[] = [
+        { what: 'Book a site visit', days: 1 },
+        { what: 'Site survey', days: 1 },
+        { what: 'Design the site in GapSense', days: MINUTES(10) },
+      ]
+      for (const site of sites) {
+        const place = site.name.toLowerCase()
+        if (designed.some((d) => d.includes(place) || place.split(/\s+/).every((w) => d.includes(w)))) continue
+        gaps.push({
+          title: `${site.name}: no site design on file`,
+          detail: `A registered location in ${site.city} with no camera, recording or network design, so nothing there can be checked for missing parts.`,
+          estimate: { label: days(survey), steps: survey },
+        })
+      }
       return {
         kind,
         gaps,
-        checked: [`${a.projects.length} registered site${a.projects.length === 1 ? '' : 's'}, ${a.projects.reduce((s, p) => s + p.coverage.length, 0)} components`],
+        checked: [
+          `${a.projects.length} designed site${a.projects.length === 1 ? '' : 's'}, ${a.projects.reduce((s, p) => s + p.coverage.length, 0)} components`,
+          `${sites.length} registered location${sites.length === 1 ? '' : 's'}`,
+        ],
       }
     }
     case 'expansion': {
       const cs = cards.filter((c) => c.engine === 'cross_sell').sort((x, y) => y.est_gp - x.est_gp)
       const steps = SALE_STEPS
+      const bought = new Set(a.categories.filter((c) => c.bought).map((c) => c.category))
+      const never = new Set(a.categories.filter((c) => !c.bought).map((c) => c.category))
+      const onCards = new Set(cards.flatMap((c) => [c.category, ...String(c.facts.slot ?? '').split('+')].map((x) => x.trim().toLowerCase().replace(/\s+/g, '_'))))
+      const companions = [...bought].flatMap((b) =>
+        (COMPANIONS[b] ?? []).filter((x) => never.has(x) && !onCards.has(x)).map((x) => ({ b, x })),
+      )
+      const seen = new Set<string>()
       return {
         kind,
-        gaps: cs.map((c) => ({
-          title: `Offer ${c.product_name ?? label(c.category)}`,
-          detail: c.reason_text,
-          gp: c.est_gp,
-          estimate: { label: days(steps), steps },
-        })),
-        checked: [`${a.categories.length} product categories, ${a.categories.filter((c) => !c.bought).length} never bought`],
+        gaps: [
+          ...cs.map((c) => ({
+            title: `Offer ${c.product_name ?? label(c.category)}`,
+            detail: c.reason_text,
+            gp: c.est_gp,
+            estimate: { label: days(steps), steps },
+          })),
+          ...companions
+            .filter(({ x }) => !seen.has(x) && seen.add(x))
+            .map(({ b, x }) => ({
+              title: `Ask about ${label(x)}`,
+              detail: `Buys ${label(b)} but has never bought ${label(x)}, which usually goes with it. No card suggests it yet.`,
+              estimate: { label: days(steps), steps },
+            })),
+        ],
+        checked: [`${a.categories.length} product categories, ${never.size} never bought`],
       }
     }
     case 'renewal': {
@@ -189,20 +245,33 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
     }
     case 'records': {
       const waiting = a.source_accounts.filter((s) => !s.match_method)
+      const noGstin = a.source_accounts.filter((s) => s.match_method && !s.raw_gstin)
+      const division = (d: string) => `${d.charAt(0).toUpperCase()}${d.slice(1).replace(/_/g, ' ')}`
+      const askGstin: Step[] = [
+        { what: 'Ask the customer for the GSTIN', days: 1 },
+        { what: 'Finance adds it to the record', days: MINUTES(10) },
+      ]
       return {
         kind,
-        gaps: waiting.map((s) => {
+        gaps: [
+          ...noGstin.map((s) => ({
+            title: `${division(s.division)} division record has no GSTIN`,
+            detail: `"${s.raw_name}" is joined by PAN only, so its invoices carry no GSTIN and the customer cannot claim GST input credit on them.`,
+            estimate: { label: days(askGstin), steps: askGstin },
+          })),
+          ...waiting.map((s) => {
           const steps: Step[] = s.gstin_fix
-            ? [{ what: 'Finance approves the suggested fix in the steward queue', days: 10 / 480 }]
+            ? [{ what: 'Finance approves the suggested fix in the steward queue', days: MINUTES(10) }]
             : [{ what: 'Finance checks the record by hand', days: 1 }]
           return {
-            title: `${s.division.charAt(0).toUpperCase()}${s.division.slice(1).replace(/_/g, ' ')} division record not joined`,
+            title: `${division(s.division)} division record not joined`,
             detail: s.gstin_fix
               ? `"${s.raw_name}" has GSTIN ${s.raw_gstin}; the suggested fix is ${s.gstin_fix}.`
               : `"${s.raw_name}" could not be matched by PAN or GSTIN.`,
             estimate: { label: days(steps), steps },
           }
-        }),
+          }),
+        ],
         checked: [`${a.source_accounts.length} division records (Market Entry, Enterprise, Brand)`],
       }
     }
@@ -216,9 +285,21 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
               { what: 'Payment follow-up with the customer', days: 2 },
               { what: 'Finance confirms receipt', days: 1 },
             ]
+      const capped = cards.filter((x) => x.guardrail_flags.includes('exposure_capped') && x.facts.capped_from_qty)
+      const raise: Step[] = [
+        { what: 'Ask for a part advance, or Finance reviews the limit', days: 1 },
+        { what: 'Re-quote the full quantity', days: MINUTES(30) },
+      ]
       return {
         kind,
-        gaps: held
+        gaps: [
+          ...capped.map((x) => ({
+            title: `${x.product_name ?? label(x.category)}: order cut to fit credit`,
+            detail: `Wanted ${x.facts.capped_from_qty}, offered ${x.qty}, because the full order would go over the unused credit limit.`,
+            gp: x.est_gp,
+            estimate: { label: days(raise), steps: raise },
+          })),
+          ...(held
           ? [
               {
                 title: c.status === 'kill_switch' ? 'Finance hold on new cards' : c.status === 'over_limit' ? 'Credit limit used up' : `Payment ${c.overdue_days} days overdue`,
@@ -226,9 +307,32 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
                 estimate: { label: days(steps), steps },
               },
             ]
-          : [],
+          : []),
+        ],
         checked: [c ? `Credit: ${c.status === 'ok' ? 'in good standing' : c.status.replace(/_/g, ' ')}` : 'Credit: not visible to this role'],
       }
+    }
+    case 'reach': {
+      const late = cards.filter((x) => x.overdue)
+      const gaps: Gap[] = []
+      if (late.length) {
+        const call: Step[] = [{ what: 'Call the customer and log the contact', days: MINUTES(30) * late.length }]
+        gaps.push({
+          title: `${late.length} follow-up${late.length === 1 ? '' : 's'} past due`,
+          detail: late.map((x) => x.product_name ?? label(x.category)).join('; '),
+          gp: gpOf(late),
+          estimate: { label: days(call), steps: call },
+        })
+      }
+      if (!a.party.opted_in) {
+        const optIn: Step[] = [{ what: 'Ask for message opt-in on the next call', days: MINUTES(10) }]
+        gaps.push({
+          title: 'Not opted in to messages',
+          detail: 'Offers and renewal reminders cannot reach this customer on WhatsApp, only by call or visit.',
+          estimate: { label: days(optIn), steps: optIn },
+        })
+      }
+      return { kind, gaps, checked: [`${cards.length} open cards for overdue follow-ups`, `Message opt-in: ${a.party.opted_in ? 'yes' : 'no'}`] }
     }
   }
 }

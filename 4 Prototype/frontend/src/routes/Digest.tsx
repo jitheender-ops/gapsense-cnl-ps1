@@ -21,7 +21,7 @@ import { BlockSkeleton, EmptyState, ErrorState, PageHeader } from '@/components/
 import { api, qs } from '@/lib/api'
 import { formatINR, formatINRShort } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
-import { NAV, useUser } from '@/lib/session'
+import { NAV, usePersonName, useUser } from '@/lib/session'
 import type { Card, Digest, Lang } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -39,7 +39,7 @@ const NOT_NOW_REASONS = [
 const DONE: Record<Decision, string> = {
   accept: 'Accepted. First contact due in one business day.',
   not_now: 'Snoozed with your reason.',
-  need_lead: 'Sent for specialist help: the Solution Lead, or the sales head where none is assigned.',
+  need_lead: 'Sent for help.', // replaced by who it went to, below
   contacted: 'First contact logged.',
   won: 'Marked as won.',
 }
@@ -58,8 +58,12 @@ function applyDecision(d: Digest, { card, decision }: DecisionVars): Digest {
 const digestKey = (lang: Lang) => ['digest', lang] as const
 const TODAY_N = 5
 
+/** Who "get help" reaches: the card's Solution Lead, or the sales head when no Solution Lead covers it (as the server routes it). */
+const helpFrom = (card: Card, nameOf: (id: string) => string) => (card.solution_lead ? nameOf(card.solution_lead) : 'the sales head')
+
 function useDecide(lang: Lang) {
   const qc = useQueryClient()
+  const nameOf = usePersonName()
   return useMutation({
     mutationFn: ({ card, decision, reason }: DecisionVars) =>
       api(`/recs/${encodeURIComponent(card.rec_id)}/decision`, { method: 'POST', body: reason ? { decision, reason } : { decision } }),
@@ -73,7 +77,12 @@ function useDecide(lang: Lang) {
       if (ctx?.prev) qc.setQueryData(digestKey(lang), ctx.prev)
       toast.error(`Not saved: ${err.message}`)
     },
-    onSuccess: (_d, vars) => toast.success(DONE[vars.decision]),
+    onSuccess: (_d, vars) =>
+      toast.success(
+        vars.decision === 'need_lead'
+          ? `Sent to ${helpFrom(vars.card, nameOf)}.${vars.card.solution_lead ? '' : ' No Solution Lead covers this kind of card, so the sales head picks it up.'}`
+          : DONE[vars.decision],
+      ),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['digest'] })
       qc.invalidateQueries({ queryKey: ['whatsapp'] })
@@ -148,6 +157,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
   const accepted = card.state === 'accepted'
   const contacted = card.state === 'contacted'
   const isSeller = useUser().role === 'seller' // the Solution Lead is who this asks for, so only sellers ask
+  const nameOf = usePersonName()
   return (
     <SpotlightCard
       theme={theme}
@@ -242,10 +252,10 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
                 </Popover>
                 {!isSeller ? null : card.state !== 'reassigned' ? (
                   <Button variant="outline" className="h-11 sm:h-9" onClick={() => onDecide('need_lead')} aria-keyshortcuts="l">
-                    <UserRoundCog aria-hidden /> Need Solution Lead
+                    <UserRoundCog aria-hidden /> {card.solution_lead ? 'Need Solution Lead' : 'Ask the sales head'}
                   </Button>
                 ) : (
-                  <span className="self-center text-xs text-muted-foreground">With Solution Lead</span>
+                  <span className="self-center text-xs text-muted-foreground">With {card.solution_lead ? nameOf(card.solution_lead) : 'the sales head'}</span>
                 )}
               </>
             )}
@@ -475,7 +485,7 @@ export default function DigestPage() {
           <kbd className="rounded border bg-muted px-1">n</kbd> not now
           {me.role === 'seller' ? (
             <>
-              <kbd className="rounded border bg-muted px-1">l</kbd> Solution Lead
+              <kbd className="rounded border bg-muted px-1">l</kbd> get help
             </>
           ) : null}
           <kbd className="rounded border bg-muted px-1">f</kbd> flag
@@ -488,7 +498,7 @@ export default function DigestPage() {
         ) : cards.length === 0 ? (
           isHead ? (
             <EmptyState title="Nothing waiting for you">
-              Nothing has reached you yet. Cards with no Solution Lead come to you when they sit untouched for 7 business days.
+              Nothing has reached you yet. Cards no Solution Lead covers come to you when a seller asks for help, or when they sit untouched for 7 business days.
               Press Advance time on the <Link to="/dashboard" className="font-medium text-primary hover:underline">Dashboard</Link> to
               see this.
             </EmptyState>

@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { More } from '@/components/States'
 import { cardGap, diagnose, findGaps, KINDS, type GapKind } from '@/lib/diagnose'
 import { formatINRShort } from '@/lib/format'
-import { FileX, RefreshCw, ScanSearch, Timer, TrendingUp, Wallet, Wrench, type LucideIcon } from '@/lib/icons'
+import { FileX, PhoneCall, RefreshCw, ScanSearch, Timer, TrendingUp, Wallet, Wrench, type LucideIcon } from '@/lib/icons'
 import type { Account360, Card } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -15,6 +15,7 @@ const LOOK: Record<GapKind, { Icon: LucideIcon; tile: string; pill: string }> = 
   renewal: { Icon: RefreshCw, tile: 'from-violet-400 to-fuchsia-600', pill: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-800 dark:text-fuchsia-300' },
   records: { Icon: FileX, tile: 'from-sky-400 to-blue-600', pill: 'border-sky-500/30 bg-sky-500/10 text-sky-800 dark:text-sky-300' },
   payment: { Icon: Wallet, tile: 'from-rose-400 to-rose-600', pill: 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300' },
+  reach: { Icon: PhoneCall, tile: 'from-teal-400 to-emerald-600', pill: 'border-teal-500/30 bg-teal-500/10 text-teal-800 dark:text-teal-300' },
 }
 
 const EXAMPLES = [
@@ -22,6 +23,7 @@ const EXAMPLES = [
   'Their antivirus licence runs out soon',
   'Invoices from one division show a different GSTIN',
   'Opening a new branch, hiring 20 people',
+  'Customer says nobody follows up',
 ]
 
 const stepDays = (d: number) =>
