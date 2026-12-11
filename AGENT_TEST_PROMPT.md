@@ -93,7 +93,7 @@ npx tsc -b && npx eslint . && npx vite build                                   #
 
 ## 3. Accounts, roles and screens
 
-Sign-in page: http://localhost:5179/login. The five main demo accounts are buttons at the top; "More accounts" opens the other 11; "Sign in with a password" is folded below.
+Sign-in page: http://localhost:5179/login. The page shows only five role buttons: Partner, Seller, Sales head, Solution Lead, Finance. There is no other account list and no password form.
 
 | User id | Name | Role | Home screen | Nav items |
 |---|---|---|---|---|
@@ -310,9 +310,8 @@ Format: **ID · Where · Steps / input · Expected**. Run sections in order. **[
 
 | ID | Where | Steps / input | Expected |
 |---|---|---|---|
-| B1 | `/login` | Look at 1440×900, 1280×800, 768 and 390 wide | Five demo buttons first, each with a one-line hint (e.g. "Seller, Mumbai"); "More accounts" folded; "Sign in with a password" folded; nothing cut off |
+| B1 | `/login` | Look at 1440×900, 1280×800, 768 and 390 wide | Only the five role buttons, each with a one-line hint; no "More accounts", no password form; nothing cut off |
 | B2 | `/login` | Click sai, s.rao, sl.surveillance, head, fin in turn (sign out between) | Lands on `/build`, `/today`, `/today`, `/dashboard`, `/finance` |
-| B3 | `/login` | Open "More accounts", sign in as `a.khan` | `/today` with 334 cards |
 | B4 | Any | Sign out, then press browser Back | Stays on login / redirects to login; no signed-in data visible |
 | B5 | Address bar | As each role, type `/dashboard`, `/today`, `/evidence`, `/finance`, `/build`, `/projects`, `/accounts`, `/accounts/P000001`, `/accounts/NOPE999`, `/`, `/nope`, `/login` | Allowed routes open; others redirect to the role's home; `/accounts/NOPE999` shows "not found" with a way back; never a blank page |
 | B6 | API | Run `matrix.py` (5.2) | Matches the expected table exactly; any 500 is a Blocker |

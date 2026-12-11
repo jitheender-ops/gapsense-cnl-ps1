@@ -144,7 +144,7 @@ Run each case and record PASS / FAIL / BLOCKED. "Where" is the screen or endpoin
 
 | # | Where | How | Expect |
 |---|---|---|---|
-| B1 | `/login` | Look at the page at 1280×800 and at phone width 390 | Demo accounts first with one-line hints; password form folded away; "More accounts" folded |
+| B1 | `/login` | Look at the page at 1280×800 and at phone width 390 | Only the five role buttons (Partner, Seller, Sales head, Solution Lead, Finance), each with a one-line hint; no other accounts, no password form |
 | B2 | `/login` | Click each of the 5 main accounts | Lands on that role's home: sai `/build`, s.rao `/today`, sl.surveillance `/today`, head `/dashboard`, fin `/finance` |
 | B3 | Any screen | Sign out | Back at `/login`; Back button doesn't reopen a signed-in screen |
 | B4 | Address bar | As each role, type every route from the table above that the role should NOT see, plus `/`, `/nope`, `/login` | Redirects to the role's home, never a blank or broken page |

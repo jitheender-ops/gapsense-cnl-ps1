@@ -25,6 +25,7 @@ INVERTER_EFF, BATTERY_DOD = 0.85, 0.8
 NVR_BASE_W, DISK_W, MONITOR_W, AGG_SWITCH_W = 25, 7, 30, 15
 AMC_PCT = 0.10               # comprehensive AMC, % of hardware a year (note Q4: 8-12%, assumption)
 PARTNER_RECURRING_SHARE = 0.20  # partner's share of annuity lines (A7 annuity margin, assumption)
+MAX_NVRS = 64                # beyond this a site is a central-storage (SAN) design, not NVRs
 UPLINK_M = 30                # per inter-floor uplink, not in the box count (note Q3)
 
 DEFAULTS = {"site_type": "office", "floors": 1, "retention_days": 30, "hours_per_day": 24, "resolution_mp": 4,
@@ -99,11 +100,27 @@ def parse_site(text: str) -> dict:
     if re.search(r"\d{7}", t):
         raise ValueError("Numbers in the description are too long; use the structured fields")
     t = _NUM_RUN.sub(lambda m: _words_to_digits(m.group(0)), t)
+    # Indian scale words: '1 lakh cameras' is 100000 (then refused by the limit), not '1 camera'
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|cr)\b",
+               lambda m: str(round(float(m.group(1)) * (10**7 if m.group(2).startswith("cr") else 10**5))), t)
     site = {"desc": text.strip()}
 
     outdoor, indoor = _num(t, r"(\d+)\s*outdoor"), _num(t, r"(\d+)\s*indoor")
-    cams = _num(t, r"(?<![\d.])(\d+)\s*(?:x\s*)?(?:(?:\d+\s*mp|4k)\s+)?(?:(?:ip|cctv|dome|bullet)\s+)*" + _CAM,
-                r"cam(?:era)?s?\s*(?:count)?\s*[:=-]\s*(\d+)")
+    # Per-floor counts first: '15 cameras on each floor, 3 floors', '10 cameras per floor', '4 floors x 10 cameras'.
+    per_floor = _num(t, r"(?<![\d.])(\d+)\s*" + _CAM + r"\s*(?:on\s+|in\s+)?(?:each|every|per|a)\s+(?:floor|storey|level)")
+    floors_for_cams = _num(t, r"(\d+)\s*-?\s*(?:fl(?:oo|o|ou)rs?|stor(?:e)?ys?|stories|levels?)\b")
+    if per_floor is None and (m := re.search(r"(\d+)\s*(?:floors?|storeys?|levels?)\s*(?:x|×|\*|with)\s*(\d+)\s*" + _CAM, t)):
+        per_floor, floors_for_cams = int(m.group(2)), int(m.group(1))
+    cams = _num(t, r"(?<![\d.])(\d+)\s*\+?\s*-?\s*(?:x\s*)?(?:nos?\.?\s*(?:of\s+)?)?(?:(?:\d+\s*mp|4k)\s+)?"
+                   r"(?:(?!(?:fl(?:oo|o|ou)rs?|stor\w*|levels?|days?|weeks?|months?|years?|indoor|outdoor|hours?|min\w*|mp|k|p)\b)"
+                   r"[a-z]+\s+){0,2}" + _CAM,
+                r"\bcam(?:era)?s?\s*(?:count)?\s*[:=(-]?\s*(\d+)\b(?!\s*-?\s*(?:fl|stor|level|day|week|month|year|mp|h\b|hours?|min))")
+    if per_floor is not None:
+        cams = per_floor * (floors_for_cams or 1)
+    elif cams is not None and (m := re.search(r"(\d+)\s*(?:buildings?|blocks?|wings?|towers?|branch(?:es)?|sites?|shops?|stores?)"
+                                              r"\b[^.;]{0,30}?\b" + str(cams) + r"\s*" + _CAM + r"\s*(?:in\s+)?each\b", t)):
+        cams *= int(m.group(1))                                   # '2 buildings with 40 cameras each'
+
     if cams is None and (outdoor or indoor):
         cams = (outdoor or 0) + (indoor or 0)
     if cams is None and re.search(r"\d\.\d+\s*(?:x\s*)?" + _CAM, t):
@@ -119,14 +136,16 @@ def parse_site(text: str) -> dict:
         floors = g + 1
     if floors is None and re.search(r"single[- ]floor|ground floor only", t):
         floors = 1
+    if floors is not None and (b := _num(t, r"(\d+)\s*basements?") or (1 if re.search(r"\bbasement\b", t) else 0)):
+        floors += b                                               # 'basement + 4 floors' is 5 levels to cover
     if floors is not None:
         site["floors"] = floors
 
-    m = (re.search(r"(\d+)\s*-?\s*" + _UNIT + r"\s*(?:of\s+)?(?:recording|retention|storage|archiv\w*|footage|backup)", t)
-         or re.search(r"(?:recording|retention|storage|record|keep|footage)\D{0,20}?(\d+)\s*-?\s*" + _UNIT + r"\b", t)
-         or re.search(r"(\d+)\s*-?\s*" + _UNIT + r"\b", t))    # a bare '90 days' on a site brief is the retention
+    m = (re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*-?\s*" + _UNIT + r"\s*(?:of\s+)?(?:recording|retention|storage|archiv\w*|footage|backup)", t)
+         or re.search(r"(?:recording|retention|storage|record|keep|footage)\D{0,20}?(\d+(?:\.\d+)?)\s*-?\s*" + _UNIT + r"\b", t)
+         or re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*-?\s*" + _UNIT + r"\b", t))    # a bare '90 days' on a site brief is the retention
     if m:
-        site["retention_days"] = int(m.group(1)) * _UNIT_DAYS[m.group(2)]
+        site["retention_days"] = round(float(m.group(1)) * _UNIT_DAYS[m.group(2)])
 
     if re.search(r"24\s*[x/×]\s*7", t):
         site["hours_per_day"] = 24
@@ -142,7 +161,7 @@ def parse_site(text: str) -> dict:
     if m := re.search(r"h\.?\s*26([45])", t):
         site["codec"] = f"H.26{m.group(1)}"
 
-    site["is_government"] = bool(re.search(_GOVT, t))
+    site["is_government"] = bool(re.search(_GOVT, re.sub(r"\b(?:not|non|no)[\s-]*(?:a\s+)?(?:govt|government|psu)\b", "", t)))
     if site_type := next((name for name, pat in _SITE_TYPES if re.search(rf"\b(?:{pat})", t)), None):
         site["site_type"] = site_type
 
@@ -257,8 +276,16 @@ def quote(site: dict, authorised_brands: set | None = None, stock: dict | None =
 
     # 2 NVR: channels >= cams x 1.2, incoming >= sum bitrate x 1.25, bays x max disk >= TB; split if needed
     need_ch, need_bw = ceil(cams * NVR_GROWTH), cams * mbps * NVR_BW_HEADROOM
+    standalone = [s for s in SKUS if s["category"] == "nvr" and not s["spec"].get("poe")]
+    # fewest recorders the largest model allows on channels, bandwidth and storage; then try that many and a few more
+    n_min = max(1, *(ceil(need / max(f(s) for s in standalone)) for need, f in (
+        (need_ch, lambda s: s["spec"]["channels"]), (need_bw, lambda s: s["spec"]["mbps"]),
+        (tb, lambda s: s["spec"]["bays"] * s["spec"]["max_disk_tb"]))))
+    if n_min > MAX_NVRS:
+        raise ValueError(f"This site needs about {tb:,.0f} TB of recording, more than {MAX_NVRS} recorders can hold. "
+                         "Reduce the recording days or resolution, or ask CNL to size it as a central storage project")
     nvr = None
-    for n_nvr in range(1, ceil(need_ch / 128) + 2):
+    for n_nvr in range(n_min, n_min + 3):
         nvr = pick("nvr", lambda s, k=n_nvr: not s["spec"].get("poe") and s["spec"]["channels"] >= ceil(need_ch / k)
                    and s["spec"]["mbps"] >= need_bw / k and s["spec"]["bays"] * s["spec"]["max_disk_tb"] >= tb / k)
         if nvr:

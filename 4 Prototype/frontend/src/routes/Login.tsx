@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Mark } from '@/components/Signature'
 import { SyntheticBanner } from '@/components/Prov'
 import { safePath } from '@/lib/api'
-import { homeFor, ROLE_LABEL, useDemoLogin, useDemoUsers, useLogin, useMe } from '@/lib/session'
+import { homeFor, useDemoLogin, useDemoUsers, useLogin, useMe } from '@/lib/session'
 
 const Aurora = lazy(() => import('@/components/reactbits/Aurora'))
 
@@ -38,12 +38,6 @@ export default function Login() {
   const demo = useDemoLogin()
   const demoUsers = useDemoUsers().data
   const oneClick = demoUsers?.enabled === true
-  // One-click: the five demo-script accounts first, then every other seeded user under "More accounts".
-  const more = oneClick
-    ? demoUsers.users
-        .filter((u) => !FEATURED.some((d) => d.id === u.user_id))
-        .map((u) => ({ id: u.user_id, title: ROLE_LABEL[u.role as keyof typeof ROLE_LABEL] ?? u.role, who: u.name }))
-    : []
   const navigate = useNavigate()
   const from = safePath((useLocation().state as { from?: string } | null)?.from)
   const [userId, setUserId] = useState('')
@@ -157,17 +151,7 @@ export default function Login() {
                   </h2>
                   {demoError}
                   <ul className="flex flex-col gap-1.5">{FEATURED.map(account)}</ul>
-                  {more.length ? (
-                    <details className="mt-4">
-                      <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">More accounts ({more.length})</summary>
-                      <ul className="mt-3 grid grid-cols-2 gap-1.5">{more.map(account)}</ul>
-                    </details>
-                  ) : null}
                 </section>
-                <details className="mt-6 border-t pt-4">
-                  <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">Sign in with a password</summary>
-                  {passwordForm('mt-4')}
-                </details>
               </>
             ) : (
               <>
