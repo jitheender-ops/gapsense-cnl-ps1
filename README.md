@@ -18,6 +18,7 @@ Problem Statement 1 for Creative Newtech Ltd (E-Cell IIT Bombay). Final: 12–13
 ## Run the prototype (offline)
 
 New Mac? Follow [`SETUP_MAC.md`](SETUP_MAC.md) for every install step, from Homebrew to the first run.
+Testing it? [`TEST_PLAN.md`](TEST_PLAN.md) is a full test plan you can hand to a tester.
 
 ```bash
 cd "4 Prototype" && ./run_demo.sh --fresh     # sets up Python and npm packages the first time, builds the demo world, starts both servers
