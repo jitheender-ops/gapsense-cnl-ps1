@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, ChevronLeft, ChevronRight, Info, Loader2, ShieldCheck } from '@/lib/icons'
+import { AlertTriangle, ChevronLeft, ChevronRight, Copy, Info, Loader2, ShieldCheck } from '@/lib/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,11 +13,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Stepper, { Step } from '@/components/reactbits/Stepper'
 import { ErrorState, PageHeader } from '@/components/States'
 import { api } from '@/lib/api'
-import { addBusinessDays, formatDate, formatINR, formatPct, humanize, parseDate, toISODate } from '@/lib/format'
+import { addBusinessDays, formatDate, formatINR, humanize, parseDate, toISODate } from '@/lib/format'
 import { useToday } from '@/lib/queries'
 import { checkGstin, PAN_RE } from '@/lib/gstin'
 import { parseSite, SITE_TYPES, type SiteFields } from '@/lib/site'
-import type { BomResponse, Project } from '@/lib/types'
+import type { BomLine, BomResponse, Project } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const VERIFY_ABOVE = 10_00_000 // ₹10 lakh
@@ -152,12 +152,51 @@ const fieldLabels = (v: unknown) =>
 
 const ASSUMED_WARNING = /^assumed defaults:/i
 
+const lineName = (l: BomLine) => (l.name.startsWith(l.brand) ? l.name : `${l.brand} ${l.name}`)
+
+/** The quote as plain text, ready to paste into WhatsApp or an email to the end customer. */
+function quoteText(bom: BomResponse) {
+  const row = (l: BomLine) => `- ${lineName(l)} × ${l.qty}: ${formatINR(l.line_value)}`
+  const once = bom.lines.filter((l) => !l.recurring)
+  const yearly = bom.lines.filter((l) => l.recurring)
+  return [
+    `Site: ${String(bom.site.desc ?? '')}`.trim(),
+    '',
+    'One-time (hardware and cabling, installation not included):',
+    ...once.map(row),
+    `Total: ${formatINR(bom.hardware_total)}`,
+    ...(yearly.length ? ['', 'Every year:', ...yearly.map(row), `Total: ${formatINR(bom.recurring_total)} a year`] : []),
+  ].join('\n')
+}
+
 function BomStep({ bom }: { bom: BomResponse }) {
   const share = bom.partner_recurring_share
+  const once = bom.lines.filter((l) => !l.recurring)
+  const yearly = bom.lines.filter((l) => l.recurring)
+  const yourShare = share <= 1 ? bom.recurring_total * share : share
+  const copy = () =>
+    navigator.clipboard.writeText(quoteText(bom)).then(
+      () => toast.success('Quote copied. Paste it into WhatsApp or an email.'),
+      () => toast.error('Could not copy. Select the table and copy it instead.'),
+    )
   // The "Assumed defaults" chip above already lists these, so the matching warning line would repeat it.
   const warnings = bom.warnings.filter((w) => !ASSUMED_WARNING.test(w))
   return (
     <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ['Order value', formatINR(bom.hardware_total + bom.recurring_total), `${bom.lines.length} lines`],
+          ['One-time', formatINR(bom.hardware_total), `${once.length} hardware and cabling lines`],
+          ['Every year', formatINR(bom.recurring_total), yearly.length ? 'AMC and monitoring' : 'No yearly services'],
+          ['Yours each year', formatINR(yourShare), 'Renews through you first'],
+        ].map(([k, v, note], i) => (
+          <div key={k} className={cn('rounded-lg border p-3', i === 3 && 'border-success/30 bg-success-panel text-success-ink')}>
+            <dt className={cn('text-xs', i === 3 ? '' : 'text-muted-foreground')}>{k}</dt>
+            <dd className="num text-lg font-semibold">{v}</dd>
+            <dd className={cn('text-xs', i === 3 ? '' : 'text-muted-foreground')}>{note}</dd>
+          </div>
+        ))}
+      </dl>
       <ul className="flex flex-wrap gap-1.5" aria-label="Site as read by the builder">
         {Object.entries(bom.site)
           .filter(([k, v]) => k !== 'desc' && !(k === 'assumed' && !fieldLabels(v)))
@@ -190,34 +229,50 @@ function BomStep({ bom }: { bom: BomResponse }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bom.lines.map((l) => (
-              <TableRow key={`${l.slot}-${l.sku}`}>
-                <TableCell className="max-w-[340px] whitespace-normal">
-                  <div className="flex items-start gap-1.5">
-                    <div className="min-w-0">
-                      <p className="font-medium">
-                        {l.name.startsWith(l.brand) ? l.name : `${l.brand} ${l.name}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {humanize(l.slot)}{' '}
-                        {l.recurring ? <span className="ml-1.5 rounded bg-info-panel px-1.5 py-px text-info-ink">yearly</span> : null}
-                      </p>
-                    </div>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button type="button" className="mt-0.5 shrink-0 rounded text-muted-foreground hover:text-foreground" aria-label={`Why ${l.name}: ${l.why}`}>
-                          <Info className="size-4" aria-hidden />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-72">{l.why}</TooltipContent>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-                <TableCell className="num text-right">{l.qty}</TableCell>
-                <TableCell className="num text-right">{formatINR(l.unit_price)}</TableCell>
-                <TableCell className="num text-right font-medium">{formatINR(l.line_value)}</TableCell>
-              </TableRow>
-            ))}
+            {(
+              [
+                ['One-time: hardware and cabling', once],
+                ['Every year: services', yearly],
+              ] as const
+            ).flatMap(([title, ls]) =>
+              ls.length
+                ? [
+                    <TableRow key={title} className="bg-muted/50 hover:bg-muted/50">
+                      <TableCell colSpan={4} className="py-1.5 text-xs font-medium text-muted-foreground">
+                        {title}
+                      </TableCell>
+                    </TableRow>,
+                    ...ls.map((l) => (
+                  <TableRow key={`${l.slot}-${l.sku}`}>
+                    <TableCell className="max-w-[340px] whitespace-normal">
+                      <div className="flex items-start gap-1.5">
+                        <div className="min-w-0">
+                          <p className="font-medium">
+                            {lineName(l)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {humanize(l.slot)}{' '}
+                            {l.recurring ? <span className="ml-1.5 rounded bg-info-panel px-1.5 py-px text-info-ink">yearly</span> : null}
+                          </p>
+                        </div>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button type="button" className="mt-0.5 shrink-0 rounded text-muted-foreground hover:text-foreground" aria-label={`Why ${l.name}: ${l.why}`}>
+                              <Info className="size-4" aria-hidden />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-72">{l.why}</TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </TableCell>
+                    <TableCell className="num text-right">{l.qty}</TableCell>
+                    <TableCell className="num text-right">{formatINR(l.unit_price)}</TableCell>
+                    <TableCell className="num text-right font-medium">{formatINR(l.line_value)}</TableCell>
+                  </TableRow>
+                    )),
+                  ]
+                : [],
+            )}
           </TableBody>
           <TableFooter>
             <TableRow>
@@ -231,11 +286,12 @@ function BomStep({ bom }: { bom: BomResponse }) {
           </TableFooter>
         </Table>
       </div>
-      <p className="rounded-lg bg-success-panel px-4 py-3 text-sm text-success-ink">
-        Your share of the recurring income:{' '}
-        <span className="num font-semibold">{share <= 1 ? `${formatPct(share, 0)} (${formatINR(bom.recurring_total * share)} a year)` : `${formatINR(share)} a year`}</span>. AMC and
-        monitoring renew through you first.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">Prices are your partner prices. Hover the i for why each line is there.</p>
+        <Button type="button" variant="outline" onClick={copy}>
+          <Copy aria-hidden /> Copy quote
+        </Button>
+      </div>
     </div>
   )
 }
