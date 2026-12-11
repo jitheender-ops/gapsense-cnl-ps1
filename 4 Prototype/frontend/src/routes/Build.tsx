@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, ChevronLeft, ChevronRight, Info, Loader2, ShieldCheck } from '@/lib/icons'
 import { Button } from '@/components/ui/button'
@@ -48,7 +48,22 @@ const EXAMPLE = 'Office, 3 floors, 40 cameras, 30-day recording, government site
 
 type Overrides = Partial<SiteFields>
 
-function SiteStep({ text, setText, fields, setOverride }: { text: string; setText: (s: string) => void; fields: SiteFields; setOverride: (o: Overrides) => void }) {
+type SiteRead = Partial<SiteFields> & { assumed?: string; error?: string }
+
+/** Server reading -> preview fields; anything the text didn't say (assumed defaults) stays blank to show it wasn't read. */
+function serverFields(r: SiteRead): SiteFields {
+  const assumed = new Set((r.assumed ?? '').split(',').map((x) => x.trim()))
+  const said = <T,>(key: string, v: T | undefined, blank: T) => (assumed.has(key) || v === undefined ? blank : v)
+  return {
+    site_type: said('site_type', r.site_type, ''),
+    cameras: said('cameras', r.cameras, null),
+    floors: said('floors', r.floors, null),
+    retention_days: said('retention_days', r.retention_days, null),
+    government: r.government ?? false,
+  }
+}
+
+function SiteStep({ text, setText, fields, setOverride, error }: { text: string; setText: (s: string) => void; fields: SiteFields; setOverride: (o: Overrides) => void; error?: string }) {
   const numberField = (key: 'cameras' | 'floors' | 'retention_days', label: string, max: number) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`f-${key}`}>{label}</Label>
@@ -71,12 +86,17 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
         <button type="button" onClick={() => setText(EXAMPLE)} className="self-start text-left text-xs text-primary hover:underline">
           Use the example: {EXAMPLE}
         </button>
+        {error ? (
+          <p role="status" className="flex items-start gap-1.5 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
+          </p>
+        ) : null}
       </div>
       <fieldset className="flex flex-col gap-3 rounded-lg bg-muted/60 p-4">
         <legend className="sr-only">What we understood</legend>
         <p className="text-sm font-medium">What we understood</p>
         <p className="-mt-2 text-xs text-muted-foreground">
-          Quick preview. The builder also reads number words, Hindi and typos on the next step; edit only to override.
+          What the builder read from your words (number words, Hindi and typos included). Edit a field only to override it.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 flex flex-col gap-1.5">
@@ -304,7 +324,23 @@ export default function BuildPage() {
   const reg: Reg = { ...regIn, install_date: regIn.install_date || toISODate(addBusinessDays(parseDate(today), 10)) }
   const [showErrors, setShowErrors] = useState(false)
   const [registered, setRegistered] = useState<Project | null>(null)
-  const fields: SiteFields = { ...parseSite(text), ...overrides }
+  // The preview shows the server's own reading (the same parse the BOM uses), so the two can never disagree;
+  // the local parse only fills the ~300 ms while the server reading is on its way.
+  const [debounced, setDebounced] = useState('')
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(text), 300)
+    return () => clearTimeout(id)
+  }, [text])
+  const read = useQuery({
+    queryKey: ['site-read', debounced],
+    queryFn: ({ signal }) => api<SiteRead>('/site/read', { method: 'POST', body: { site_desc: debounced }, signal }),
+    enabled: debounced.trim().length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  })
+  const current = text.trim().length > 0 && debounced === text && read.data && !read.isPlaceholderData ? read.data : null
+  const readError = current?.error
+  const fields: SiteFields = { ...(current && !current.error ? serverFields(current) : parseSite(text)), ...overrides }
   // The server reads the free text itself (bom.py understands more than the preview: number words, Hindi,
   // typos). Send only what the partner edited, so the preview can never overrule the server's reading.
   const edited = Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== null && v !== ''))
@@ -335,7 +371,7 @@ export default function BuildPage() {
     onError: (err) => toast.error(err.message),
   })
 
-  const canBuild = text.trim().length > 0 || Boolean(overrides.cameras)
+  const canBuild = (text.trim().length > 0 && !(readError && !overrides.cameras)) || Boolean(overrides.cameras)
   const total = bom.data ? bom.data.hardware_total + bom.data.recurring_total : 0
   const regValid = reg.end_customer.trim() && !taxIdError(reg.tax_id) && reg.install_date
 
@@ -388,7 +424,7 @@ export default function BuildPage() {
         }
       >
         <Step title="Describe the site">
-          <SiteStep text={text} setText={setText} fields={fields} setOverride={(o) => setOverrides((p) => ({ ...p, ...o }))} />
+          <SiteStep text={text} setText={setText} fields={fields} error={overrides.cameras ? undefined : readError} setOverride={(o) => setOverrides((p) => ({ ...p, ...o }))} />
           <div className="mt-5 flex justify-end">
             <Button size="lg" disabled={!canBuild || bom.isPending} onClick={() => bom.mutate()}>
               {bom.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}

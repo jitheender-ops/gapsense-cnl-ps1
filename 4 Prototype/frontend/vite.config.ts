@@ -12,7 +12,7 @@ export default defineConfig({
     // No changeOrigin: the backend's same-origin check compares Origin with Host.
     proxy: { '/api': 'http://127.0.0.1:8765', '/bc': 'http://127.0.0.1:8765' },
     // Transform every screen at startup, so the first visit to each one during a demo is not the slow one.
-    warmup: { clientFiles: ['./src/routes/*.tsx', './src/components/CommandPalette.tsx', './src/components/reactbits/Aurora.tsx'] },
+    warmup: { clientFiles: ['./src/routes/*.tsx', './src/components/CommandPalette.tsx'] },
   },
   build: {
     outDir: 'dist',
