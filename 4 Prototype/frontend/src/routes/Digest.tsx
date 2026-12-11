@@ -20,7 +20,7 @@ import { BlockSkeleton, EmptyState, ErrorState, PageHeader } from '@/components/
 import { api, qs } from '@/lib/api'
 import { formatINR, formatINRShort } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
-import { useUser } from '@/lib/session'
+import { NAV, useUser } from '@/lib/session'
 import type { Card, Digest, Lang } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -145,7 +145,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
   const { theme } = usePrefs()
   const accepted = card.state === 'accepted'
   const contacted = card.state === 'contacted'
-  const canAskLead = useUser().role === 'seller' // the Solution Lead is who this asks for
+  const isSeller = useUser().role === 'seller' // the Solution Lead is who this asks for, so only sellers ask
   return (
     <SpotlightCard
       theme={theme}
@@ -191,7 +191,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
           </div>
         </div>
 
-        <ReasonText text={card.reason_text} />
+        <ReasonText text={card.reason_text} exploration={card.exploration} />
         <GuardrailChips card={card} />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
@@ -237,7 +237,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
                     />
                   </PopoverContent>
                 </Popover>
-                {canAskLead && card.state !== 'reassigned' ? (
+                {!isSeller ? null : card.state !== 'reassigned' ? (
                   <Button variant="outline" className="h-11 sm:h-9" onClick={() => onDecide('need_lead')} aria-keyshortcuts="l">
                     <UserRoundCog aria-hidden /> Need Solution Lead
                   </Button>
@@ -421,6 +421,7 @@ export default function DigestPage() {
   }, [cards, index, decide, focusCard, navigate, me.role])
 
   const provGp = provOf(digest.data?.provenance, 'est_gp', 'synthetic')
+  const hasAccounts = NAV.some((n) => n.to === '/accounts' && n.roles.includes(me.role))
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -449,7 +450,7 @@ export default function DigestPage() {
             </>
           }
         >
-          {digest.data ? (
+          {digest.data && digest.data.total > 0 ? (
             <span>
               Your top <span className="num font-medium text-foreground">{Math.min(TODAY_N, digest.data.total)}</span> today, from{' '}
               <span className="num font-medium text-foreground">{digest.data.total}</span> open, ranked by profit per day of cash tied
@@ -466,7 +467,11 @@ export default function DigestPage() {
           <kbd className="rounded border bg-muted px-1">j</kbd>/<kbd className="rounded border bg-muted px-1">k</kbd> move
           <kbd className="rounded border bg-muted px-1">a</kbd> accept
           <kbd className="rounded border bg-muted px-1">n</kbd> not now
-          <kbd className="rounded border bg-muted px-1">l</kbd> Solution Lead
+          {me.role === 'seller' ? (
+            <>
+              <kbd className="rounded border bg-muted px-1">l</kbd> Solution Lead
+            </>
+          ) : null}
           <kbd className="rounded border bg-muted px-1">f</kbd> flag
         </p>
 
@@ -475,9 +480,17 @@ export default function DigestPage() {
         ) : digest.isError ? (
           <ErrorState error={digest.error} onRetry={() => digest.refetch()} />
         ) : cards.length === 0 ? (
-          <EmptyState title="Nothing waiting for you">
-            New cards arrive after the next engine run. Accounts you own stay searchable under Accounts.
-          </EmptyState>
+          me.role === 'solution_lead' ? (
+            <EmptyState title="Nothing waiting for you">
+              Nothing has reached you yet. Cards come to you when a seller presses Need Solution Lead, or when a card sits untouched
+              for 7 business days. To see this in the demo, sign in as head, open Dashboard and press Advance time by 7 days.
+            </EmptyState>
+          ) : (
+            <EmptyState title="Nothing waiting for you">
+              New cards arrive after the next engine run.
+              {hasAccounts ? ' Accounts you own stay searchable under Accounts.' : ''}
+            </EmptyState>
+          )
         ) : (
           <ol className="flex flex-col gap-3" aria-label="Recommendation cards, highest priority first">
             {cards.map((c) => (
