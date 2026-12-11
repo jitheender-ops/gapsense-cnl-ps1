@@ -67,6 +67,14 @@ export function AppShell({ me }: { me: Me }) {
   const [paletteLoaded, setPaletteLoaded] = useState(false)
   const logout = useLogout()
   const items = NAV.filter((n) => n.roles.includes(me.role))
+  // Reason-text language is for people who read cards in the field. The head and finance screens show
+  // English reasons only, so a language switch there would just add a false "translation pending" note.
+  const showLang = me.role !== 'sales_head' && me.role !== 'finance'
+  const { lang } = usePrefs()
+
+  useEffect(() => {
+    if (!showLang && lang !== 'en') setPrefs({ lang: 'en' })
+  }, [showLang, lang])
 
   // Warm this role's other screens once the current one has rendered.
   useEffect(() => prefetchRoutes(NAV.filter((n) => n.roles.includes(me.role)).map((n) => n.to)), [me.role])
@@ -151,7 +159,7 @@ export function AppShell({ me }: { me: Me }) {
             <kbd className="ml-auto hidden rounded border bg-muted px-1.5 text-[11px] sm:inline">{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
           <div className="flex items-center gap-1 lg:ml-auto">
-            <LangToggle className="hidden sm:inline-flex" />
+            {showLang ? <LangToggle className="hidden sm:inline-flex" /> : null}
             <ThemeToggle />
             <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Sign out" onClick={() => logout.mutate()}>
               <LogOut aria-hidden />

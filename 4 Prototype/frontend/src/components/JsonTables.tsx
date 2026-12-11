@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { humanize } from '@/lib/format'
-import { formatCell, isObj, isRows, type Obj } from '@/lib/json'
+import { formatCell, headerLabel, isObj, isRows, type Obj } from '@/lib/json'
 import type { Json } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +17,7 @@ export function RowsTable({ rows, highlight, caption }: { rows: Obj[]; highlight
           <TableRow>
             {cols.map((c, i) => (
               <TableHead key={c} className={cn(i > 0 && 'text-right')}>
-                {humanize(c)}
+                {headerLabel(c)}
               </TableHead>
             ))}
           </TableRow>
@@ -50,7 +50,7 @@ export function JsonTables({ data, depth = 0, skip = [] }: { data: Json; depth?:
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
           {scalars.map(([k, v]) => (
             <div key={k} className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{humanize(k)}</dt>
+              <dt className="text-xs text-muted-foreground">{headerLabel(k)}</dt>
               <dd className="num truncate text-sm font-medium" title={formatCell(k, v)}>
                 {formatCell(k, v)}
               </dd>
