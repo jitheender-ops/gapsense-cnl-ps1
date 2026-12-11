@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Compass, ShieldAlert } from 'lucide-react'
+import { Compass, ShieldAlert } from '@/lib/icons'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SlaPill } from '@/components/Signature'

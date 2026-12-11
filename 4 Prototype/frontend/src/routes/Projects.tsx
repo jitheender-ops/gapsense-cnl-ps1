@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { PencilRuler } from 'lucide-react'
+import { PencilRuler } from '@/lib/icons'
 import { Button } from '@/components/ui/button'
 import { BlockSkeleton, EmptyState, ErrorState, PageHeader, Section } from '@/components/States'
 import { api, asList } from '@/lib/api'

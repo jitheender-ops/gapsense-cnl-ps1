@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { Building2, FlaskConical, FolderKanban, Inbox, Landmark, LayoutDashboard, LogOut, Moon, PencilRuler, Search, Sun, type LucideIcon } from 'lucide-react'
+import { Building2, FlaskConical, FolderKanban, Inbox, Landmark, LayoutDashboard, LogOut, Moon, PencilRuler, Search, Sun, type LucideIcon } from '@/lib/icons'
 import { Button } from '@/components/ui/button'
 import { Mark } from '@/components/Signature'
 import { SyntheticBanner } from '@/components/Prov'
 import { LANGS, setPrefs, usePrefs } from '@/lib/prefs'
+import { prefetchRoutes } from '@/lib/routes'
 import { NAV, ROLE_LABEL, useLogout } from '@/lib/session'
 import type { Me } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -66,6 +67,9 @@ export function AppShell({ me }: { me: Me }) {
   const [paletteLoaded, setPaletteLoaded] = useState(false)
   const logout = useLogout()
   const items = NAV.filter((n) => n.roles.includes(me.role))
+
+  // Warm this role's other screens once the current one has rendered.
+  useEffect(() => prefetchRoutes(NAV.filter((n) => n.roles.includes(me.role)).map((n) => n.to)), [me.role])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
