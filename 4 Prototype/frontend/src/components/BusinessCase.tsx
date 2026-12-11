@@ -11,6 +11,32 @@ import { cn } from '@/lib/utils'
 
 const DECK_MAX_LOSS_CR = 0.9 // deck slide 12, used only when the API does not send it
 
+type Scenario = { name: string; lift_pct: number; result_cr: number; annuity_contracts?: number }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** "2% lift, 100 AMCs": worst and conservative share a lift, so the AMC count tells them apart. */
+function scenarioDetail(s: Scenario): string {
+  const bits = [s.lift_pct ? `${s.lift_pct}% lift` : null, s.annuity_contracts !== undefined ? `${formatInt(s.annuity_contracts)} AMCs` : null]
+  return bits.filter(Boolean).join(', ')
+}
+
+function ScenarioTick({ x, y, payload }: { x?: number; y?: number; payload?: { value?: string } }) {
+  const [name, detail] = String(payload?.value ?? '').split(' · ')
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={12} fill="var(--muted-foreground)">
+      <tspan x={x} dy={12} fontWeight={500} fill="var(--foreground)">
+        {name}
+      </tspan>
+      {detail ? (
+        <tspan x={x} dy={15}>
+          {detail}
+        </tspan>
+      ) : null}
+    </text>
+  )
+}
+
 
 export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) {
   const q = useBusinessCase()
@@ -20,7 +46,12 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
   const prov = (f: string) => provOf(bc.provenance, f, 'assumption')
   const worst = bc.scenarios.reduce((m, s) => (s.result_cr < m.result_cr ? s : m), bc.scenarios[0])
   const best = bc.scenarios.reduce((m, s) => (s.result_cr > m.result_cr ? s : m), bc.scenarios[0])
-  const data = bc.scenarios.map((s) => ({ ...s, label: s.lift_pct ? `${s.name} (${s.lift_pct}% lift)` : s.name }))
+  const data = bc.scenarios.map((s) => {
+    const detail = scenarioDetail(s)
+    return { ...s, label: detail ? `${cap(s.name)} · ${detail}` : cap(s.name) }
+  })
+  const sensitivity = (bc as { solution_margin_sensitivity?: Record<string, number> }).solution_margin_sensitivity
+  const sens = sensitivity ? Object.entries(sensitivity).filter(([, v]) => typeof v === 'number') : []
   // incremental_revenue is the revenue the margin is earned on, not a term of the sum, so it stays out of the add-up table
   const partKeys = [...new Set(bc.scenarios.flatMap((s) => Object.keys(s.parts)))].filter((k) => k !== 'incremental_revenue')
   const maxLoss = bc.max_loss_if_stopped_cr ?? DECK_MAX_LOSS_CR
@@ -28,10 +59,10 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
   return (
     <Section title="Business case" aside={<span className="inline-flex items-center gap-1">Annual profit after running cost, ₹ Cr <Prov kind={prov('scenarios')} /></span>}>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <div className="h-64" role="img" aria-label={`Scenarios: ${bc.scenarios.map((s) => `${s.name} ${formatCr(s.result_cr)}`).join(', ')}`}>
+        <div className="h-64" role="img" aria-label={`Scenarios: ${data.map((s) => `${s.label} ${formatCr(s.result_cr)}`).join('; ')}`}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 24, right: 8, bottom: 4, left: 8 }}>
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} interval={0} />
+            <BarChart data={data} margin={{ top: 24, right: 8, bottom: 16, left: 8 }}>
+              <XAxis dataKey="label" tick={<ScenarioTick />} height={36} tickLine={false} axisLine={false} interval={0} />
               {/* Headroom below the lowest bar so a negative bar's label clears the axis labels. */}
               <YAxis hide domain={[(min: number) => Math.min(0, min * 1.6), (max: number) => Math.max(0, max)]} />
               <ReferenceLine y={0} stroke="var(--border)" />
@@ -39,6 +70,7 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
                 cursor={{ fill: 'var(--muted)' }}
                 contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                 formatter={(v) => [formatCr(Number(v)), 'Result']}
+                labelFormatter={(l) => String(l)}
               />
               <Bar dataKey="result_cr" radius={[3, 3, 3, 3]} maxBarSize={72} isAnimationActive={false}>
                 {data.map((s) => (
@@ -63,7 +95,7 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
         </div>
         <dl className="flex flex-col gap-3 text-sm">
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Scenario worst case ({worst.lift_pct}% lift)</dt>
+            <dt className="text-xs text-muted-foreground">Scenario worst case ({scenarioDetail(worst)})</dt>
             <dd className="num text-lg font-semibold">
               {formatCr(worst.result_cr)} <Prov kind={prov('scenarios')} />
             </dd>
@@ -94,7 +126,7 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
                 <th scope="col" className="py-2 pr-4 font-medium">Line</th>
                 {bc.scenarios.map((s) => (
                   <th key={s.name} scope="col" className="py-2 pr-4 text-right font-medium">
-                    {s.name}
+                    {cap(s.name)}
                   </th>
                 ))}
               </tr>
@@ -129,6 +161,19 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {detailed && sens.length ? (
+        <p className="mt-4 text-sm">
+          Solution margin check: the base case assumes a 10% margin on solution sales. At{' '}
+          {sens.map(([m, v], i) => (
+            <span key={m}>
+              {i > 0 ? (i === sens.length - 1 ? ' and at ' : ', at ') : null}
+              {m} it gives <span className="num font-medium">{formatCr(v)}</span>
+            </span>
+          ))}
+          . <Prov kind={prov('scenarios')} />
+        </p>
       ) : null}
 
       {bc.notes.length ? (

@@ -21,6 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import CountUp from '@/components/reactbits/CountUp'
 import { BusinessCasePanel } from '@/components/BusinessCase'
 import { CardRow } from '@/components/CardBits'
+import { HoldReasons } from '@/components/Credit'
 import { ENGINE_LABEL } from '@/lib/cards'
 import { Prov } from '@/components/Prov'
 import { provOf } from '@/lib/prov'
@@ -35,13 +36,21 @@ import { cn } from '@/lib/utils'
 
 const tooltipStyle = { background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--popover-foreground)' }
 
-function Kpi({ label, children, prov, tone }: { label: string; children: ReactNode; prov: ProvKind; tone?: 'warn' }) {
+function Kpi({ label, children, prov, tone, href }: { label: string; children: ReactNode; prov: ProvKind; tone?: 'warn'; href?: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+    <div className="relative flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 has-[a:hover]:border-primary/50">
+      <dt className="text-xs text-muted-foreground">
+        {href ? (
+          <a href={href} className="after:absolute after:inset-0 after:rounded-xl hover:text-foreground hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
+            {label}
+          </a>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className={cn('num flex items-center gap-1 text-2xl font-semibold tracking-tight', tone === 'warn' && 'text-warning')}>
         {children}
-        <Prov kind={prov} />
+        <Prov kind={prov} className={href ? 'relative z-10' : undefined} />
       </dd>
     </div>
   )
@@ -69,6 +78,23 @@ function useAction(path: string, done: (data: unknown) => string) {
   })
 }
 
+/** SLA ladder actions from routing.tick, as words. */
+const TICK_LABEL: Record<string, string> = {
+  'sla.t1_reminder': 'reminded at T+1',
+  'sla.t2_contact_due': 'told contact is due at T+2',
+  'sla.t3_nudge': 'nudged at T+3',
+  'sla.t7_reassign': 'reassigned at T+7',
+  'sla.t30_stale': 'marked stale at T+30',
+}
+
+function tickSummary(data: unknown): string {
+  if (!data || typeof data !== 'object') return ''
+  const parts = Object.entries(data as Record<string, unknown>)
+    .filter(([, v]) => typeof v === 'number' && v > 0)
+    .map(([k, v]) => `${formatInt(v as number)} card${v === 1 ? '' : 's'} ${TICK_LABEL[k] ?? humanize(k.replace(/^sla\./, '')).toLowerCase()}`)
+  return parts.length ? `${parts.join(', ')}.` : 'Nothing was due.'
+}
+
 const summary = (data: unknown) =>
   data && typeof data === 'object'
     ? Object.entries(data as Record<string, unknown>)
@@ -82,7 +108,7 @@ function TickDialog() {
   const today = useToday()
   const after = (n: number) => toISODate(addBusinessDays(parseDate(today), n))
   const [asOf, setAsOf] = useState('')
-  const tick = useAction('/sla/tick', (d) => `Clock advanced to ${formatDate(asOf)}. ${summary(d)}`.trim())
+  const tick = useAction('/sla/tick', (d) => `Clock advanced to ${formatDate(asOf)}. ${tickSummary(d)}`.trim())
   return (
     <Dialog
       open={open}
@@ -101,6 +127,7 @@ function TickDialog() {
           <DialogTitle>Advance the SLA clock</DialogTitle>
           <DialogDescription>
             Runs every escalation due up to the chosen date: nudges at T+3, reassignment at T+7 (to the Solution Lead, or the sales head where none is assigned), stale at T+30. Up to 60 business days ahead. For demos only.
+            The clock only moves forward. ./run_demo.sh --fresh resets it.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -218,6 +245,7 @@ function SellerTable({ rows }: { rows: SellerRow[] }) {
 export default function DashboardPage() {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: ({ signal }) => api<DashboardData>('/dashboard', { signal }) })
   const run = useAction('/engines/run', (d) => `Engines ran. ${summary(d)}`.trim())
+  const today = useToday()
   const stageCounts = useMemo(() => Object.fromEntries((q.data?.by_stage ?? []).map((s) => [s.stage, s.count])), [q.data])
 
   const actions = (
@@ -240,14 +268,14 @@ export default function DashboardPage() {
   if (q.isPending)
     return (
       <>
-        <PageHeader title="Pipeline" actions={actions} />
+        <PageHeader title="Dashboard" actions={actions} />
         <BlockSkeleton rows={4} />
       </>
     )
   if (q.isError)
     return (
       <>
-        <PageHeader title="Pipeline" actions={actions} />
+        <PageHeader title="Dashboard" actions={actions} />
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       </>
     )
@@ -259,18 +287,18 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Pipeline" actions={actions}>
-        Every recommendation, who owns it and how far along it is.{' '}
+      <PageHeader title="Dashboard" actions={actions}>
+        Demo clock: {formatDate(today)}.{' '}
         <Link to="/evidence" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
           <FlaskConical className="size-3.5" aria-hidden /> See the evidence
         </Link>
       </PageHeader>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-7">
         <Kpi label="Open cards" prov={prov('open')}>
           <CountUp to={k.open} separator="," duration={1} trigger="load" />
         </Kpi>
-        <Kpi label="Accepted" prov={prov('accepted_rate')}>
+        <Kpi label="Accept rate" prov={prov('accepted_rate')}>
           <CountUp to={(k.accepted_rate <= 1 ? k.accepted_rate * 100 : k.accepted_rate)} decimals={0} suffix="%" duration={1} trigger="load" />
         </Kpi>
         <Kpi label="Pipeline gross profit" prov={prov('pipeline_gp')}>
@@ -279,13 +307,13 @@ export default function DashboardPage() {
         <Kpi label="Won gross profit" prov={prov('won_gp')}>
           <MoneyCount value={k.won_gp} />
         </Kpi>
-        <Kpi label="Overdue" prov={prov('overdue')} tone={k.overdue ? 'warn' : undefined}>
+        <Kpi label="Overdue" href="#sellers" prov={prov('overdue')} tone={k.overdue ? 'warn' : undefined}>
           <CountUp to={k.overdue} separator="," duration={1} trigger="load" />
         </Kpi>
-        <Kpi label="Escalated" prov={prov('escalated')}>
+        <Kpi label="Escalated" href="#escalations" prov={prov('escalated')}>
           <CountUp to={k.escalated} separator="," duration={1} trigger="load" />
         </Kpi>
-        <Kpi label="Held by safety checks" prov={prov('suppressed')}>
+        <Kpi label="Held by safety checks" href="#held" prov={prov('suppressed')}>
           <CountUp to={k.suppressed} separator="," duration={1} trigger="load" />
         </Kpi>
       </dl>
@@ -317,7 +345,7 @@ export default function DashboardPage() {
           )}
         </Section>
 
-        <Section title="Held by safety checks" aside="Logged with a reason code">
+        <Section id="held" title="Held by safety checks" aside="Logged with a reason code">
           {d.suppressions.length ? (
             <div className="h-56" role="img" aria-label={d.suppressions.map((s) => `${humanize(s.reason)} ${s.count}`).join(', ')}>
               <ResponsiveContainer width="100%" height="100%">
@@ -334,11 +362,12 @@ export default function DashboardPage() {
           ) : (
             <p className="text-sm text-muted-foreground">Nothing held at the last run.</p>
           )}
+          <HoldReasons reasons={d.suppressions.map((s) => s.reason)} />
         </Section>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Section title="Sellers">
+        <Section id="sellers" title="Sellers" aside="Overdue: open cards past their due date">
           {d.sellers.length ? <SellerTable rows={d.sellers} /> : <p className="text-sm text-muted-foreground">No sellers with cards.</p>}
         </Section>
         <Section title="Randomised test arms" aside="Accounts are assigned before any card is shown">
@@ -369,7 +398,15 @@ export default function DashboardPage() {
         </Section>
       </div>
 
-      <Section title="Escalations" aside="Reassigned at T+7 without action">
+      <Section
+        id="escalations"
+        title="Escalations"
+        aside={
+          k.escalated
+            ? `Latest ${formatInt(d.escalations.length)} of ${formatInt(k.escalated)}. Cards with no Solution Lead come to you.`
+            : 'Cards with no Solution Lead come to you.'
+        }
+      >
         {d.escalations.length ? (
           <ul className="flex flex-col gap-2">
             {d.escalations.map((c) => (

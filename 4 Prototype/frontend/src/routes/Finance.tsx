@@ -14,6 +14,11 @@ import { formatPct, humanize } from '@/lib/format'
 import type { Account360, StewardItem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
+/** The API masks sole proprietors' names (a person's name) as "Proprietor" plus a short hash. */
+const MASKED = /^Proprietor [0-9A-F]{6}$/
+
+const DEMO_ACCOUNT = { id: 'P000001', name: 'Sai Secure Systems' }
+
 const DIVISION: Record<string, string> = { market_entry: 'Market Entry', brand: 'Brand Business', enterprise: 'Enterprise' }
 
 function StewardCard({ item, onDecide, busy }: { item: StewardItem; onDecide: (action: 'merge' | 'reject') => void; busy: boolean }) {
@@ -42,6 +47,7 @@ function StewardCard({ item, onDecide, busy }: { item: StewardItem; onDecide: (a
             {item.candidate_name}
           </Link>
           <p className="mt-2 text-xs">{item.candidate_party_id}</p>
+          {MASKED.test(item.candidate_name) ? <p className="mt-1 text-xs">Sole proprietor: name hidden in lists for privacy.</p> : null}
           {item.gstin_fix ? <p className="mt-1 text-xs">Merging applies the GSTIN fix shown on the left.</p> : null}
         </div>
       </div>
@@ -161,26 +167,57 @@ function CreditControls() {
           ))}
         </ul>
       ) : null}
+      {picked !== DEMO_ACCOUNT.id ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mb-3"
+          onClick={() => {
+            setQ('')
+            setPicked(DEMO_ACCOUNT.id)
+          }}
+        >
+          Try {DEMO_ACCOUNT.name}
+        </Button>
+      ) : null}
       {picked ? <CreditPanel partyId={picked} /> : <p className="text-sm text-muted-foreground">Pick an account to see its credit and the kill switch.</p>}
     </Section>
   )
 }
 
+const CHAIN_HELP = 'Each entry stores the hash of the one before, so changing any past entry breaks the chain.'
+
 function AuditCheck() {
   const check = useMutation({
     mutationFn: () => api<Record<string, unknown>>('/audit/verify'),
     onSuccess: (d) => {
-      const ok = d.ok ?? d.valid ?? d.intact
-      if (ok === false) toast.error(`Audit chain broken${d.first_bad_id != null ? ` at entry ${String(d.first_bad_id)}` : ''}.`)
-      else toast.success(`Audit chain intact${typeof d.rows === 'number' ? `: ${d.rows.toLocaleString('en-IN')} entries checked` : ''}.`)
+      if (chainOk(d) === false) toast.error(chainLine(d))
+      else toast.success(chainLine(d))
     },
     onError: (err) => toast.error(err.message),
   })
   return (
-    <Button variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>
-      {check.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />} Verify audit log
-    </Button>
+    <div className="flex flex-col items-start gap-1 sm:items-end">
+      <Button variant="outline" title={CHAIN_HELP} onClick={() => check.mutate()} disabled={check.isPending}>
+        {check.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />} Verify audit chain
+      </Button>
+      <p role="status" className="max-w-xs text-xs text-muted-foreground sm:text-right">
+        {check.data ? (
+          <span className={cn('block font-medium', chainOk(check.data) === false ? 'text-destructive' : 'text-success-ink')}>{chainLine(check.data)}</span>
+        ) : null}
+        {CHAIN_HELP}
+      </p>
+    </div>
   )
+}
+
+function chainOk(d: Record<string, unknown>) {
+  return d.ok ?? d.valid ?? d.intact
+}
+
+function chainLine(d: Record<string, unknown>) {
+  if (chainOk(d) === false) return `Chain broken${d.first_bad_id != null ? ` at entry ${String(d.first_bad_id)}` : ''}.`
+  return `Chain intact${typeof d.rows === 'number' ? `: ${d.rows.toLocaleString('en-IN')} entries checked` : ''}.`
 }
 
 export default function FinancePage() {

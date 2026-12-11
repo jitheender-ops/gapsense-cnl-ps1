@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BusinessCasePanel } from '@/components/BusinessCase'
 import { JsonTables, RowsTable } from '@/components/JsonTables'
-import { findRows, isObj, isRows, keyLike } from '@/lib/json'
+import { findRows, isObj, isRows, keyLike, type Obj } from '@/lib/json'
 import { Prov } from '@/components/Prov'
 import { provOf } from '@/lib/prov'
 import { useBusinessCase, useSettings } from '@/lib/queries'
@@ -21,8 +21,8 @@ const W_KEY = /^(w|value_weight|weight)$/i
 const P10_KEY = /p.?(at)?.?10|precision/i
 const METHOD_KEY = /^(method|name|model)$/i
 
-function TradeOff({ uci, currentW }: { uci: Json; currentW?: number }) {
-  const found = findRows(uci, (r) => keyLike(r, W_KEY) !== undefined && keyLike(r, P10_KEY) !== undefined)
+function TradeOff({ data, currentW }: { data: Json; currentW?: number }) {
+  const found = findRows(data, (r) => keyLike(r, W_KEY) !== undefined && keyLike(r, P10_KEY) !== undefined)
   if (!found) {
     return (
       <EmptyState title="No value-weight sweep in the backtest file" className="border-0 p-0">
@@ -108,6 +108,27 @@ function UciSection({ uci, provKind }: { uci: Json; provKind: ReturnType<typeof 
 
 const rowsOf = (v: Json | undefined) => (isRows(v) ? v : null)
 
+/** P@10 given up by the value weight: plain item-kNN against the shipped value-weighted version. */
+function shippedCaption(rows: Obj[]): string {
+  const p = (id: string) => {
+    const r = rows.find((x) => x.method === id)
+    return r && typeof r.p_at_10 === 'number' ? r.p_at_10 : undefined
+  }
+  const plain = p('itemknn')
+  const weighted = p('itemknn_value_weighted')
+  const cost = plain !== undefined && weighted !== undefined ? Math.max(0, (plain - weighted) * 100).toFixed(1) : '0.1'
+  return `Shipped: item-kNN with value weight 0.25. It gives up about ${cost} point of P@10 to put higher-value gaps first.`
+}
+
+function MetricKey() {
+  return (
+    <p className="max-w-prose text-xs text-muted-foreground">
+      P@10 is the share of the top 10 suggestions that the account went on to buy. Lift is how much higher P@10 is than plain popularity (suggesting
+      what sells most). The 95% CI (confidence interval) is the range the true lift very likely sits in.
+    </p>
+  )
+}
+
 function SyntheticSection({ synthetic, sealed }: { synthetic: Json; sealed?: string | null }) {
   const s = isObj(synthetic) ? synthetic : {}
   const truth = isObj(s.truth) ? s.truth : {}
@@ -115,7 +136,6 @@ function SyntheticSection({ synthetic, sealed }: { synthetic: Json; sealed?: str
   const matches = truth.sealed_hash_matches === true
   const methods = rowsOf(s.methods)
   const planted = rowsOf(s.planted)
-  const decoys = rowsOf(s.decoy_rows)
   const gaps = isObj(s.solution_gaps) ? Object.values(s.solution_gaps).find(isObj) : undefined
   return (
     <div className="flex flex-col gap-4">
@@ -131,14 +151,16 @@ function SyntheticSection({ synthetic, sealed }: { synthetic: Json; sealed?: str
         </div>
       ) : null}
       {methods ? (
-        <RowsTable
-          rows={methods}
-          caption={`Shipped level: ${String(s.shipped_level ?? 'category')}. Lift is relative P@10 over popularity, paired bootstrap 95% CI. Synthetic world: shows the method finds planted structure, not CNL uplift.`}
-          highlight={(r) => r.shipped === true}
-        />
+        <div className="flex flex-col gap-2">
+          <RowsTable rows={methods} caption={shippedCaption(methods)} highlight={(r) => r.shipped === true} />
+          <MetricKey />
+          <p className="max-w-prose text-xs text-muted-foreground">
+            This is a synthetic world, so it shows the method finds the patterns we planted. It does not measure uplift for CNL. Suggestions are made at{' '}
+            {String(s.shipped_level ?? 'category')} level.
+          </p>
+        </div>
       ) : null}
       {planted ? <RowsTable rows={planted} caption="Planted patterns: share of target accounts whose top 10 contained the planted category (higher is better)." /> : null}
-      {decoys ? <RowsTable rows={decoys} caption="Decoys: extra share of exposed accounts shown the decoy category, over a control group without the antecedent (0 = not fooled; lower is better)." /> : null}
       {gaps && typeof gaps.projects === 'number' ? (
         <p className="text-sm">
           Engine 2 found <span className="num font-medium">{formatInt(Number(gaps.found_by_engine2))}</span> of the{' '}
@@ -148,7 +170,7 @@ function SyntheticSection({ synthetic, sealed }: { synthetic: Json; sealed?: str
       <details className="group">
         <summary className="cursor-pointer text-sm font-medium text-primary">Full blind-test output</summary>
         <div className="mt-3">
-          <JsonTables data={synthetic} skip={['truth', 'methods', 'planted', 'decoy_rows', 'levels', 'planted_recall', 'decoys']} />
+          <JsonTables data={synthetic} skip={['truth', 'methods', 'planted', 'decoy_rows', 'levels', 'planted_recall', 'decoys', 'decoy_slot_share', 'tradeoff']} />
         </div>
       </details>
     </div>
@@ -226,7 +248,61 @@ export default function EvidencePage() {
   const q = useQuery({ queryKey: ['eval'], queryFn: ({ signal }) => api<Eval>('/eval', { signal }), staleTime: 5 * 60_000 })
   const settings = useSettings()
   const bc = useBusinessCase()
-  const w = settings.data?.value_weight ?? undefined
+  const w = settings.data?.value_weight ?? 0.25
+
+  const data = q.data
+  const uciProv = provOf(data?.provenance, 'uci', 'real')
+  const synProv = provOf(data?.provenance, 'synthetic', 'synthetic')
+  const synthetic = data?.synthetic
+  const syntheticTradeoff = isObj(synthetic) ? synthetic.tradeoff : undefined
+  const uciSection = data?.uci ? (
+    <Section
+      title="Backtest on real sales data: UCI Online Retail II"
+      aside={
+        <span className="inline-flex items-center gap-1">
+          Train before 1 Sep 2011, test to 9 Dec 2011 <Prov kind={uciProv} />
+        </span>
+      }
+    >
+      <UciSection uci={data.uci} provKind={uciProv} />
+    </Section>
+  ) : null
+  const tradeOffSection = (
+    <Section
+      title="Trade-off: precision against value weight"
+      aside={
+        <span className="inline-flex items-center gap-1">
+          {data?.uci ? 'Real sales data' : 'Synthetic CNL world'} <Prov kind={data?.uci ? uciProv : synProv} />
+        </span>
+      }
+    >
+      {data?.uci ? (
+        <TradeOff data={data.uci} currentW={w} />
+      ) : syntheticTradeoff !== undefined ? (
+        <TradeOff data={syntheticTradeoff} currentW={w} />
+      ) : (
+        <p className="text-sm text-muted-foreground">Needs the UCI backtest or the synthetic blind test.</p>
+      )}
+    </Section>
+  )
+  const syntheticSection = (
+    <Section
+      title="Blind test on the synthetic CNL world"
+      aside={
+        <span className="inline-flex items-center gap-1">
+          Planted patterns, reported once <Prov kind={synProv} />
+        </span>
+      }
+    >
+      {synthetic ? (
+        <SyntheticSection synthetic={synthetic} sealed={data?.truth_sha256} />
+      ) : (
+        <EmptyState title="Blind test not run yet" className="border-0 p-0">
+          Run the evaluation after building the world; the truth file stays sealed until then.
+        </EmptyState>
+      )}
+    </Section>
+  )
 
   return (
     <div className="flex flex-col gap-5">
@@ -240,43 +316,21 @@ export default function EvidencePage() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <>
-          <Section
-            title="Backtest on real sales data: UCI Online Retail II"
-            aside={
-              <span className="inline-flex items-center gap-1">
-                Train before 1 Sep 2011, test to 9 Dec 2011 <Prov kind={provOf(q.data.provenance, 'uci', 'real')} />
-              </span>
-            }
-          >
-            {q.data.uci ? (
-              <UciSection uci={q.data.uci} provKind={provOf(q.data.provenance, 'uci', 'real')} />
-            ) : (
-              <EmptyState title="Backtest not run yet" className="border-0 p-0">
-                Run scripts/backtest_uci.py with the UCI file to produce data/eval_uci.json.
-              </EmptyState>
-            )}
-          </Section>
-
-          <Section title="Trade-off: precision against value weight" aside={<Prov kind={provOf(q.data.provenance, 'uci', 'real')} />}>
-            {q.data.uci ? <TradeOff uci={q.data.uci} currentW={w} /> : <p className="text-sm text-muted-foreground">Needs the UCI backtest.</p>}
-          </Section>
-
-          <Section
-            title="Blind test on the synthetic CNL world"
-            aside={
-              <span className="inline-flex items-center gap-1">
-                Planted patterns and decoys, reported once <Prov kind={provOf(q.data.provenance, 'synthetic', 'synthetic')} />
-              </span>
-            }
-          >
-            {q.data.synthetic ? (
-              <SyntheticSection synthetic={q.data.synthetic} sealed={q.data.truth_sha256} />
-            ) : (
-              <EmptyState title="Blind test not run yet" className="border-0 p-0">
-                Run the evaluation after building the world; the truth file stays sealed until then.
-              </EmptyState>
-            )}
-          </Section>
+          {q.data.uci ? (
+            <>
+              {uciSection}
+              {tradeOffSection}
+              {syntheticSection}
+            </>
+          ) : (
+            <>
+              {syntheticSection}
+              {tradeOffSection}
+              <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+                The real-data backtest (UCI Online Retail II) isn&apos;t loaded on this laptop. Run scripts/backtest_uci.py to add it.
+              </p>
+            </>
+          )}
         </>
       )}
 

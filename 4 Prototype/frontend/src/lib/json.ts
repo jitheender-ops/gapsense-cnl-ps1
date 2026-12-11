@@ -1,5 +1,5 @@
-import { formatInt, formatPct, humanize } from './format'
-import type { Json } from './types'
+import { formatInt, formatPct, humanize } from './format.ts'
+import type { Json } from './types.ts'
 
 // Helpers for the free-form /api/eval JSON.
 
@@ -9,8 +9,36 @@ export const isRows = (v: Json | undefined): v is Obj[] => Array.isArray(v) && v
 
 const RATE = /(^p|prec|recall|rate|hit|share|lift|pct|ci|delta|uplift|coverage|improvement|accuracy|ndcg|map|excess)/i
 
+/** Plain names for the recommender ids the evaluation scripts write. */
+export const METHOD_LABEL: Record<string, string> = {
+  popularity: 'Popularity',
+  segment_popularity: 'Segment popularity',
+  itemknn: 'Item-kNN',
+  item_knn: 'Item-kNN',
+  ease: 'EASE',
+  itemknn_value_weighted: 'Item-kNN + value weight (shipped)',
+}
+
+const HEADER_LABEL: Record<string, string> = {
+  p_at_10: 'P@10',
+  ci_low: '95% CI low',
+  ci_high: '95% CI high',
+  captured_share: 'Captured share',
+}
+
+/** Column or field name as a reader sees it: P@10, 95% CI low, "Recall, Item-kNN" for recall_itemknn. */
+export function headerLabel(key: string): string {
+  if (HEADER_LABEL[key]) return HEADER_LABEL[key]
+  const m = /^(recall|excess)_(.+)$/.exec(key)
+  if (m && METHOD_LABEL[m[2]]) return `${humanize(m[1])}, ${METHOD_LABEL[m[2]]}`
+  return humanize(key)
+}
+
+const METHOD_FIELD = /^(method|config|model)$/i
+
 export function formatCell(key: string, v: Json): string {
   if (v === null) return '–'
+  if (typeof v === 'string' && METHOD_FIELD.test(key) && METHOD_LABEL[v]) return METHOD_LABEL[v]
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
   if (typeof v === 'number') {
     if (RATE.test(key) && Math.abs(v) <= 50 && (!Number.isInteger(v) || v === 0 || v === 1)) return formatPct(v, 2) // fractions (1.0 = 100%); a 50× lift is not plausible

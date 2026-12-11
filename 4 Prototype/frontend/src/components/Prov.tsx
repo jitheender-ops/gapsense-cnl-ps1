@@ -53,14 +53,17 @@ export function SyntheticBanner() {
         <strong className="font-semibold">Synthetic data.</strong> Customer, partner and sales figures come from a
         seeded simulation, not CNL systems.
       </p>
-      <ul className="flex gap-3" aria-label="Source tags">
-        {(Object.keys(COPY) as ProvKind[]).map((k) => (
-          <li key={k} className="flex items-center gap-1.5">
-            <span className={cn('size-1.5 rounded-full', COPY[k].dot)} aria-hidden />
-            {COPY[k].label}
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <span>A dot beside a figure shows its source (hover):</span>
+        <ul className="flex gap-3" aria-label="Source tags">
+          {(Object.keys(COPY) as ProvKind[]).map((k) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <span className={cn('size-1.5 rounded-full', COPY[k].dot)} aria-hidden />
+              {COPY[k].label}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }
