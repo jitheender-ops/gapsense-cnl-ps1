@@ -3,9 +3,10 @@ import { Compass, ShieldAlert } from '@/lib/icons'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SlaPill } from '@/components/Signature'
-import { actionTitle, contextTitle, ENGINE_LABEL, flagHint, stripExplorationTag } from '@/lib/cards'
+import { actionTitle, contextTitle, ENGINE_LABEL, FLAG_LABEL, flagHint, stripExplorationTag } from '@/lib/cards'
 import { formatINR, formatShortDate, humanize } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
+import { usePersonName } from '@/lib/session'
 import type { Card } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -28,7 +29,7 @@ export function GuardrailChips({ card }: { card: Card }) {
             )}
           >
             {HOLD.test(f) ? <ShieldAlert aria-hidden /> : null}
-            {humanize(f)}
+            {FLAG_LABEL[f] ?? humanize(f)}
           </Badge>
         )
         return (
@@ -88,6 +89,7 @@ export function DueLine({ card }: { card: Card }) {
 
 /** Read-only row for account pages and the escalations list. */
 export function CardRow({ card, showOwner }: { card: Card; showOwner?: boolean }) {
+  const nameOf = usePersonName()
   return (
     <li className="flex flex-col gap-2 rounded-lg border bg-card p-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 space-y-1">
@@ -105,8 +107,8 @@ export function CardRow({ card, showOwner }: { card: Card; showOwner?: boolean }
         <DueLine card={card} />
         {showOwner ? (
           <span className="text-xs text-muted-foreground">
-            {card.state === 'reassigned' ? `With ${card.owner_user}` : card.owner_user}
-            {card.solution_lead && card.solution_lead !== card.owner_user ? ` → ${card.solution_lead}` : ''}
+            {card.state === 'reassigned' ? `With ${nameOf(card.owner_user)}` : nameOf(card.owner_user)}
+            {card.solution_lead && card.solution_lead !== card.owner_user ? ` → ${nameOf(card.solution_lead)}` : ''}
           </span>
         ) : null}
         <span className="text-xs text-muted-foreground">{ENGINE_LABEL[card.engine] ?? card.engine} · {humanize(card.state)}</span>

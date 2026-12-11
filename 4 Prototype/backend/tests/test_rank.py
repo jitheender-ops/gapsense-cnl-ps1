@@ -143,7 +143,7 @@ def test_exploration_is_epsilon_greedy_with_logged_propensities():
 
 A0_FACTS = {"why": "gap", "site": "Andheri office", "cameras": 40, "owned_n": 6, "slots_n": 9, "missing": "cabling, AMC",
             "lines": "Honeywell cabling ×6 + CNL service AMC ×7", "est_gp": 37436, "est_value": 180672, "credit_days": 30,
-            "priority": 401, "qty": 6}
+            "priority": 401, "qty": 6, "likely_pct": 50}
 
 
 def test_inr_uses_indian_grouping():
@@ -248,3 +248,12 @@ def test_competing_brand_needs_a_same_spec_alternative_in_stock(a0):
     assert guard(a0, cand(SAI, "SPR-CAM-D4", 4))[1].get("SPR-CAM-D4") != "competing_brand"
     a0.execute("UPDATE inventory SET on_hand = 20 WHERE sku = 'MTX-CAM-D4'")
     assert guard(a0, cand(SAI, "SPR-CAM-D4", 4))[1].get("SPR-CAM-D4") == "competing_brand"
+
+
+def test_reason_days_follow_the_clock():
+    facts = {"why": "renewal", "qty": 2, "product": "X", "expiry": "2027-01-19", "days_left": 42, "days_over": 0,
+             "est_gp": 1, "est_value": 2, "credit_days": 30, "priority": 1}
+    assert rank.refresh_days(facts, "2026-12-17") and facts["days_left"] == 33
+    assert not rank.refresh_days(facts, "2026-12-17")
+    assert rank.refresh_days(facts, "2027-01-22") and facts["why"] == "renewal_grace" and facts["days_over"] == 3
+    assert "Why:" not in rank.TEMPLATES["en"]["gap"]

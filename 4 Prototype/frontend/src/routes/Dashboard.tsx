@@ -180,7 +180,7 @@ const sellerColumns: ColumnDef<SellerRow>[] = [
     meta: { num: true },
     cell: (c) => <span className={cn(c.getValue<number>() > 0 && 'font-medium text-warning')}>{formatInt(c.getValue<number>())}</span>,
   },
-  { accessorKey: 'accept_rate', header: 'Accept rate', meta: { num: true }, cell: (c) => formatPct(c.getValue<number>(), 0) },
+  { accessorKey: 'accept_rate', header: 'Accept rate', meta: { num: true }, cell: (c) => (c.row.original.decided ? formatPct(c.getValue<number>(), 0) : '–') },
 ]
 
 function SellerTable({ rows }: { rows: SellerRow[] }) {
@@ -299,8 +299,12 @@ export default function DashboardPage() {
         <Kpi label="Open cards" prov={prov('open')}>
           <CountUp to={k.open} separator="," duration={1} trigger="load" />
         </Kpi>
-        <Kpi label="Accept rate" prov={prov('accepted_rate')}>
-          <CountUp to={(k.accepted_rate <= 1 ? k.accepted_rate * 100 : k.accepted_rate)} decimals={0} suffix="%" duration={1} trigger="load" />
+        <Kpi label={k.decided ? `Accept rate, ${k.decided} decided` : 'Accept rate'} prov={prov('accepted_rate')}>
+          {k.decided ? (
+            <CountUp to={(k.accepted_rate <= 1 ? k.accepted_rate * 100 : k.accepted_rate)} decimals={0} suffix="%" duration={1} trigger="load" />
+          ) : (
+            '–'
+          )}
         </Kpi>
         <Kpi label="Pipeline gross profit" prov={prov('pipeline_gp')}>
           <MoneyCount value={k.pipeline_gp} />

@@ -23,6 +23,9 @@ export function actionTitle(c: Card): string {
 
 export const contextTitle = (c: Card) => (c.project_name ? `${c.party_name} · ${c.project_name}` : c.party_name)
 
+/** Chip text where the code name misleads: a capped card is not held, its quantity was cut. */
+export const FLAG_LABEL: Record<string, string> = { exposure_capped: 'Qty cut to credit limit' }
+
 /** Plain-words explanation for a guardrail chip, shown on hover or focus. */
 export function flagHint(flag: string, card: Pick<Card, 'facts'>): string | null {
   switch (flag) {

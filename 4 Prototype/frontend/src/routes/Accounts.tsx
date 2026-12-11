@@ -1,4 +1,4 @@
-import { useDeferredValue } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Search } from '@/lib/icons'
@@ -28,7 +28,8 @@ function useAccountPage(q: string) {
 
 export default function Accounts() {
   const [params, setParams] = useSearchParams()
-  const q = params.get('q') ?? ''
+  // The box keeps its own text: binding it to the URL dropped keystrokes, because the URL updates a beat later.
+  const [q, setQ] = useState(() => params.get('q') ?? '')
   const deferred = useDeferredValue(q)
   const results = useAccountPage(deferred)
   const hits = results.data?.items ?? []
@@ -48,7 +49,10 @@ export default function Accounts() {
           type="search"
           autoFocus
           value={q}
-          onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })
+          }}
           placeholder="Company name, GSTIN or PAN, e.g. Sai Secure Systems"
           aria-label="Search accounts"
           className="h-12 pl-9 text-base"

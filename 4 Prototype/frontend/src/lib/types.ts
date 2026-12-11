@@ -113,12 +113,12 @@ export type AccountHit = {
 }
 
 export type Dashboard = {
-  kpis: { open: number; accepted_rate: number; won_gp: number; pipeline_gp: number; overdue: number; escalated: number; suppressed: number }
+  kpis: { open: number; decided: number; accepted_rate: number; won_gp: number; pipeline_gp: number; overdue: number; escalated: number; suppressed: number }
   by_stage: { stage: string; count: number }[]
   by_engine: { engine: string; count: number; gp: number }[]
   suppressions: { reason: string; count: number }[]
   arms: { arm: string; accounts: number; converted: number }[]
-  sellers: { user_id: string; name: string; open: number; overdue: number; accept_rate: number }[]
+  sellers: { user_id: string; name: string; open: number; overdue: number; decided: number; accept_rate: number }[]
   escalations: Card[]
   provenance?: Provenance
 }

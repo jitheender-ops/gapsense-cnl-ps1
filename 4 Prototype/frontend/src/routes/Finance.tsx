@@ -47,7 +47,7 @@ function StewardCard({ item, onDecide, busy }: { item: StewardItem; onDecide: (a
             {item.candidate_name}
           </Link>
           <p className="mt-2 text-xs">{item.candidate_party_id}</p>
-          {MASKED.test(item.candidate_name) ? <p className="mt-1 text-xs">Sole proprietor: name hidden in lists for privacy.</p> : null}
+          {MASKED.test(item.candidate_name) ? <p className="mt-1 text-xs">Sole proprietor: name shown here only to check the match; sellers' lists show a code.</p> : null}
           {item.gstin_fix ? <p className="mt-1 text-xs">Merging applies the GSTIN fix shown on the left.</p> : null}
         </div>
       </div>

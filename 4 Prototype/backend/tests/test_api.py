@@ -44,7 +44,8 @@ def facts_xs(**kw):
 
 def add_rec(con, rec_id, party, owner, engine, category, sku, facts, priority, state="created", arm="treatment",
             project=None, exploration=0, reason=None, lead=None, value=100_000.0, gp=20_000.0):
-    facts = {**facts, "est_gp": round(gp), "est_value": round(value), "qty": 1, "credit_days": 30, "priority": round(priority)}
+    facts = {**facts, "est_gp": round(gp), "est_value": round(value), "qty": 1, "credit_days": 30, "priority": round(priority),
+             "likely_pct": 30}  # probability 0.3, as inserted below
     held = reason if state == "suppressed" else None
     text = rank.reason({"facts": facts, "suppressed": held, "exploration": exploration})
     con.execute("INSERT INTO recommendation_log (rec_id, party_id, project_id, engine, category, sku, qty, est_value, est_gp, "

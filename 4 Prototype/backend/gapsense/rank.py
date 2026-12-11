@@ -34,10 +34,10 @@ REVIEW_STATUS = {"en": "source", "hi": "pending native-speaker review", "te": "p
 # Identical placeholders in every language, so the number check holds by construction.
 TEMPLATES = {
     "en": {
-        "cross_sell": "Offer {brand} {category} ({qty} units). Why: {peer_pct}% of the {peer_n} accounts that buy {because} also buy {category}; this account never has.",
-        "cross_sell_norule": "Offer {brand} {category} ({qty} units). Why: accounts with a similar purchase history buy {category}; this account never has.",
-        "gap": "Add {lines} for {site}. Why: {cameras}-camera site has {owned_n} of {slots_n} components; no {missing}.",
-        "gap_site": "Add {lines} for {site}. Why: the site has {owned_n} of {slots_n} components; no {missing}.",
+        "cross_sell": "Offer {brand} {category} ({qty} units). {peer_pct}% of the {peer_n} accounts that buy {because} also buy {category}; this account never has.",
+        "cross_sell_norule": "Offer {brand} {category} ({qty} units). Accounts with a similar purchase history buy {category}; this account never has.",
+        "gap": "Add {lines} for {site}. {cameras}-camera site has {owned_n} of {slots_n} components; no {missing}.",
+        "gap_site": "Add {lines} for {site}. The site has {owned_n} of {slots_n} components; no {missing}.",
         "renewal": "Renew {qty} × {product}: expires {expiry} ({days_left} days). Reseller of record first.",
         "renewal_grace": "Renew {qty} × {product}: expired {expiry} ({days_over} days ago), inside the grace window. Reseller of record first.",
         "renewal_desk": "Renew {qty} × {product}: expired {expiry} ({days_over} days ago); grace window over, CNL desk to act.",
@@ -49,14 +49,14 @@ TEMPLATES = {
         "held": "Held ({code}): not shown until resolved.",
         "held_collect_first": "Held: collect first, {overdue_days} days overdue.",
         "held_over_limit": "Held: over credit limit by ₹{over_by}.",
-        "tail": " Est. profit ₹{est_gp} on ₹{est_value}, {credit_days}-day terms: ₹{priority}/day.",
+        "tail": " Est. profit ₹{est_gp} on ₹{est_value}, {credit_days}-day terms, {likely_pct}% likely: ₹{priority}/day.",
         "explore": " [exploration slot]",
     },
     "hi": {
-        "cross_sell": "{brand} {category} ऑफ़र करें ({qty} यूनिट)। कारण: {because} खरीदने वाले {peer_n} खातों में से {peer_pct}% {category} भी खरीदते हैं; इस खाते ने कभी नहीं खरीदा।",
-        "cross_sell_norule": "{brand} {category} ऑफ़र करें ({qty} यूनिट)। कारण: मिलती-जुलती खरीद वाले खाते {category} खरीदते हैं; इस खाते ने कभी नहीं खरीदा।",
-        "gap": "{site} के लिए {lines} जोड़ें। कारण: {cameras}-कैमरा साइट के पास {slots_n} में से {owned_n} घटक हैं; {missing} नहीं है।",
-        "gap_site": "{site} के लिए {lines} जोड़ें। कारण: साइट के पास {slots_n} में से {owned_n} घटक हैं; {missing} नहीं है।",
+        "cross_sell": "{brand} {category} ऑफ़र करें ({qty} यूनिट)। {because} खरीदने वाले {peer_n} खातों में से {peer_pct}% {category} भी खरीदते हैं; इस खाते ने कभी नहीं खरीदा।",
+        "cross_sell_norule": "{brand} {category} ऑफ़र करें ({qty} यूनिट)। मिलती-जुलती खरीद वाले खाते {category} खरीदते हैं; इस खाते ने कभी नहीं खरीदा।",
+        "gap": "{site} के लिए {lines} जोड़ें। {cameras}-कैमरा साइट के पास {slots_n} में से {owned_n} घटक हैं; {missing} नहीं है।",
+        "gap_site": "{site} के लिए {lines} जोड़ें। साइट के पास {slots_n} में से {owned_n} घटक हैं; {missing} नहीं है।",
         "renewal": "{qty} × {product} का नवीनीकरण करें: {expiry} को समाप्त ({days_left} दिन)। पहले रीसेलर ऑफ़ रिकॉर्ड।",
         "renewal_grace": "{qty} × {product} का नवीनीकरण करें: {expiry} को समाप्त हुआ ({days_over} दिन पहले), ग्रेस अवधि के भीतर। पहले रीसेलर ऑफ़ रिकॉर्ड।",
         "renewal_desk": "{qty} × {product} का नवीनीकरण करें: {expiry} को समाप्त हुआ ({days_over} दिन पहले); ग्रेस अवधि समाप्त, CNL डेस्क कार्रवाई करे।",
@@ -68,14 +68,14 @@ TEMPLATES = {
         "held": "रोका गया ({code}): हल होने तक नहीं दिखाया जाएगा।",
         "held_collect_first": "रोका गया: पहले वसूली करें, {overdue_days} दिन बकाया।",
         "held_over_limit": "रोका गया: क्रेडिट सीमा से ₹{over_by} अधिक।",
-        "tail": " अनुमानित लाभ ₹{est_gp} (₹{est_value} पर), {credit_days}-दिन की शर्तें: ₹{priority}/दिन।",
+        "tail": " अनुमानित लाभ ₹{est_gp} (₹{est_value} पर), {credit_days}-दिन की शर्तें, {likely_pct}% संभावना: ₹{priority}/दिन।",
         "explore": " [अन्वेषण स्लॉट]",
     },
     "te": {
-        "cross_sell": "{brand} {category} ఆఫర్ చేయండి ({qty} యూనిట్లు). కారణం: {because} కొనే {peer_n} ఖాతాలలో {peer_pct}% {category} కూడా కొంటాయి; ఈ ఖాతా ఎప్పుడూ కొనలేదు.",
-        "cross_sell_norule": "{brand} {category} ఆఫర్ చేయండి ({qty} యూనిట్లు). కారణం: ఇలాంటి కొనుగోలు చరిత్ర ఉన్న ఖాతాలు {category} కొంటాయి; ఈ ఖాతా ఎప్పుడూ కొనలేదు.",
-        "gap": "{site} కోసం {lines} జోడించండి. కారణం: {cameras}-కెమెరాల సైట్‌లో {slots_n} లో {owned_n} భాగాలు ఉన్నాయి; {missing} లేవు.",
-        "gap_site": "{site} కోసం {lines} జోడించండి. కారణం: సైట్‌లో {slots_n} లో {owned_n} భాగాలు ఉన్నాయి; {missing} లేవు.",
+        "cross_sell": "{brand} {category} ఆఫర్ చేయండి ({qty} యూనిట్లు). {because} కొనే {peer_n} ఖాతాలలో {peer_pct}% {category} కూడా కొంటాయి; ఈ ఖాతా ఎప్పుడూ కొనలేదు.",
+        "cross_sell_norule": "{brand} {category} ఆఫర్ చేయండి ({qty} యూనిట్లు). ఇలాంటి కొనుగోలు చరిత్ర ఉన్న ఖాతాలు {category} కొంటాయి; ఈ ఖాతా ఎప్పుడూ కొనలేదు.",
+        "gap": "{site} కోసం {lines} జోడించండి. {cameras}-కెమెరాల సైట్‌లో {slots_n} లో {owned_n} భాగాలు ఉన్నాయి; {missing} లేవు.",
+        "gap_site": "{site} కోసం {lines} జోడించండి. సైట్‌లో {slots_n} లో {owned_n} భాగాలు ఉన్నాయి; {missing} లేవు.",
         "renewal": "{qty} × {product} పునరుద్ధరించండి: {expiry} న గడువు ముగుస్తుంది ({days_left} రోజులు). ముందుగా రీసెల్లర్ ఆఫ్ రికార్డ్.",
         "renewal_grace": "{qty} × {product} పునరుద్ధరించండి: {expiry} న గడువు ముగిసింది ({days_over} రోజుల క్రితం), గ్రేస్ వ్యవధిలో ఉంది. ముందుగా రీసెల్లర్ ఆఫ్ రికార్డ్.",
         "renewal_desk": "{qty} × {product} పునరుద్ధరించండి: {expiry} న గడువు ముగిసింది ({days_over} రోజుల క్రితం); గ్రేస్ వ్యవధి ముగిసింది, CNL డెస్క్ చర్య తీసుకోవాలి.",
@@ -87,7 +87,7 @@ TEMPLATES = {
         "held": "నిలిపివేయబడింది ({code}): పరిష్కారం అయ్యే వరకు చూపబడదు.",
         "held_collect_first": "నిలిపివేయబడింది: ముందుగా వసూలు చేయండి, {overdue_days} రోజుల బకాయి.",
         "held_over_limit": "నిలిపివేయబడింది: క్రెడిట్ పరిమితి కంటే ₹{over_by} ఎక్కువ.",
-        "tail": " అంచనా లాభం ₹{est_gp} (₹{est_value} పై), {credit_days}-రోజుల గడువు: ₹{priority}/రోజు.",
+        "tail": " అంచనా లాభం ₹{est_gp} (₹{est_value} పై), {credit_days}-రోజుల గడువు, {likely_pct}% అవకాశం: ₹{priority}/రోజు.",
         "explore": " [అన్వేషణ స్లాట్]",
     },
 }
@@ -222,7 +222,8 @@ def score(cands):
             pr *= SETTINGS["ageing_boost"]
         c.update(funding_cost=funding, priority=pr, annualised_roc=roc)
         c["facts"].update(est_gp=round(c["est_gp"]), est_value=round(c["est_value"]), qty=c["qty"],
-                          credit_days=c["credit_days"], priority=round(pr))
+                          credit_days=c["credit_days"], priority=round(pr),
+                          likely_pct=max(1, round(c["probability"] * 100)))
     cands.sort(key=lambda c: -c["priority"])
     return cands
 
@@ -262,6 +263,21 @@ def inr(x) -> str:
 def _fmt(facts) -> dict:
     return {k: inr(v) if k in MONEY_FACTS else str(round(v)) if isinstance(v, float) else str(v)
             for k, v in facts.items()}
+
+
+def refresh_days(facts: dict, today: str) -> bool:
+    """Day counts in the reason were computed on the day the card was made; recount them against today
+    (the demo clock moves). Crossing the end date switches to the 'ago' wording. True if anything changed."""
+    end = facts.get("expiry") or facts.get("warranty_end")
+    if not end or "days_left" not in facts:
+        return False
+    left = (date.fromisoformat(end[:10]) - date.fromisoformat(str(today)[:10])).days
+    if left == facts["days_left"]:
+        return False
+    facts["days_left"], facts["days_over"] = left, max(0, -left)
+    if left < 0:   # renewal_desk stays as routed; only the not-yet-expired wordings flip
+        facts["why"] = {"renewal": "renewal_grace", "warranty_amc": "warranty_amc_ended"}.get(facts["why"], facts["why"])
+    return True
 
 
 def reason(c, lang="en", rephrase=False) -> str:

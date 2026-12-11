@@ -443,6 +443,8 @@ export default function DigestPage() {
                   <SheetHeader>
                     <SheetTitle>WhatsApp digest</SheetTitle>
                     <SheetDescription>What lands on your phone each morning.</SheetDescription>
+                    {/* the sheet's overlay covers the header toggle, so the preview carries its own */}
+                    <LangToggle className="mt-2 self-start" />
                   </SheetHeader>
                   <div className="px-4 pb-6">
                     <WhatsAppPreview userId={me.user_id} lang={lang} />

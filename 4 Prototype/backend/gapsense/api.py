@@ -379,6 +379,7 @@ class Account360(BaseModel):
 
 class Kpis(BaseModel):
     open: int
+    decided: int
     accepted_rate: float
     won_gp: float
     pipeline_gp: float
@@ -414,6 +415,7 @@ class SellerRow(BaseModel):
     name: str
     open: int
     overdue: int
+    decided: int
     accept_rate: float
 
 
@@ -589,7 +591,9 @@ def _card(row, today: str, lang: str = "en") -> dict:
     stage, overdue = routing.sla_stage(row, today)
     roc = rank.priority(row["probability"], row["est_gp"], row["est_value"], row["credit_days"])[2]
     flags = ([row["decision_reason"]] if held else []) + [f for f in str(facts.get("guardrail_flags", "")).split(",") if f]
-    reason = row["reason_text"] if lang == "en" and not held else rank.reason(
+    facts.setdefault("likely_pct", max(1, round(row["probability"] * 100)))   # cards built before the field existed
+    stale = rank.refresh_days(facts, today)
+    reason = row["reason_text"] if lang == "en" and not held and not stale else rank.reason(
         {"suppressed": row["decision_reason"] if held else None, "facts": facts, "exploration": row["exploration"]}, lang)
     return {**{k: row[k] for k in ("rec_id", "party_id", "project_id", "project_name", "engine", "category", "sku",
                                    "product_name", "brand", "qty", "est_value", "est_gp", "credit_days", "priority",
@@ -973,13 +977,13 @@ def dashboard(user: Head, con: Con, today: Today):
                               "ORDER BY r.decided_at DESC, r.priority DESC LIMIT 20").fetchall()
     return {
         "as_of": today,
-        "kpis": {"open": k[0], "accepted_rate": k[1] / (k[1] + k[2]) if k[1] + k[2] else 0.0, "won_gp": k[3],
+        "kpis": {"open": k[0], "decided": k[1] + k[2], "accepted_rate": k[1] / (k[1] + k[2]) if k[1] + k[2] else 0.0, "won_gp": k[3],
                  "pipeline_gp": k[4], "overdue": k[5], "escalated": k[6], "suppressed": k[7]},
         "by_stage": [{"stage": s, "count": n} for s, n in stages.items()],
         "by_engine": [dict(r) for r in by_engine], "suppressions": [dict(r) for r in suppressions],
         "arms": [dict(r) for r in arms],
         "sellers": [{"user_id": s["user_id"], "name": s["name"], "open": s["open"], "overdue": s["overdue"],
-                     "accept_rate": s["took"] / (s["took"] + s["rej"]) if s["took"] + s["rej"] else 0.0} for s in sellers],
+                     "decided": s["took"] + s["rej"], "accept_rate": s["took"] / (s["took"] + s["rej"]) if s["took"] + s["rej"] else 0.0} for s in sellers],
         "escalations": [_card(r, today) for r in escalations],
         "provenance": {"kpis": SYNTHETIC, "by_engine": SYNTHETIC, "arms": SYNTHETIC, **CARD_PROV},
     }

@@ -145,7 +145,7 @@ type Eval = { synthetic: object|null; uci: object|null };  // free-form JSON fro
 Demo users (passwords generated at build time, written to `backend/data/demo_credentials.txt`, chmod 600, gitignored; never printed in chat): seller `s.rao` (Mumbai), seller `a.khan` (Bengaluru), solution lead `sl.surveillance`, sales head `head`, finance `fin`, partner `sai` (Sai Secure Systems, Mumbai – the deck's A0 story must be reproducible end to end: 40-camera Andheri office with cabling, AMC and monitoring missing -> ~₹48,000 GP card).
 
 ## Brands
-Only CNL's verified vendors (deck A8): AOC, Dahua, Cricut, Cooler Master, Honeywell, Lexar, Zion, Instax Fujifilm, Super Micro, Ruark, Lenco, OM Systems, CyberPower PC, PNY, BRYT, Samsung (monitors), Colorful, ViewSonic, Sparsh, Matrix, Kaspersky, EIZO, PDRL, Corsair. Recorder/storage/switch/UPS brands are placeholders labelled "Generic (to validate)". Zicom monitoring = "Monitoring subscription (Zicom, proposed)". Dahua is not STQC-certified for government templates (research note).
+Only CNL's verified vendors (deck A8): AOC, Dahua, Cricut, Cooler Master, Honeywell, Lexar, Zion, Instax Fujifilm, Super Micro, Ruark, Lenco, OM Systems, CyberPower PC, PNY, BRYT, Samsung (monitors), Colorful, ViewSonic, Sparsh, Matrix, Kaspersky, EIZO, PDRL, Corsair. Recorder/storage/switch/UPS brands are placeholders labelled "Generic (to validate)". Zicom monitoring = brand "Zicom (proposed)", product "Monitoring subscription". Dahua is not STQC-certified for government templates (research note).
 
 ## Non-negotiables
 - Every number on a card or WhatsApp text is traceable to `facts`; LLM rephrase (only if ANTHROPIC_API_KEY set; model claude-haiku-5-5) must pass the number check or the template text is sent.
