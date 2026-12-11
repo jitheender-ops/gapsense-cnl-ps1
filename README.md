@@ -4,7 +4,7 @@ Problem Statement 1 for Creative Newtech Ltd (E-Cell IIT Bombay). Final: 12–13
 
 | Folder | What is in it |
 |---|---|
-| `1 Problem statement/` | The hackathon problem statements PDF |
+| `1 Problem statement/` | The hackathon problem statements PDF (organisers' document: kept locally, not published in this repo) |
 | `2 Deck/` | The deck, `CNL_GapSense_PS1_Aurelius.pptx` (source) and `.pdf`, updated 9 Dec with the real UCI re-run (slides 1, 9, A6). The Round 1 versions as submitted are in `Archive/` |
 | `3 Research/reports/` | `GapSense engine mechanisms and security.md` (how each engine works, algorithms, evaluation, security); `CNL account brain v6.md` (verified company facts, v6 plan); `CNL wallet share research.md` |
 | `3 Research/notes/` | The research notes behind those reports |

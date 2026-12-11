@@ -17,3 +17,5 @@ dist/
 5 Final presentation/work/thumbs*/
 .env
 *.local
+# Organisers' problem statement: kept locally, not published
+1 Problem statement/*.pdf
