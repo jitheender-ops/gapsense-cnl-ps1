@@ -10,7 +10,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     // No changeOrigin: the backend's same-origin check compares Origin with Host.
-    proxy: { '/api': 'http://127.0.0.1:8765' },
+    proxy: { '/api': 'http://127.0.0.1:8765', '/bc': 'http://127.0.0.1:8765' },
     // Transform every screen at startup, so the first visit to each one during a demo is not the slow one.
     warmup: { clientFiles: ['./src/routes/*.tsx', './src/components/CommandPalette.tsx', './src/components/reactbits/Aurora.tsx'] },
   },

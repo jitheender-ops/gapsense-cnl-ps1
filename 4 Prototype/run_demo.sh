@@ -35,6 +35,11 @@ if [[ $FRESH == 1 || ! -f data/gapsense.db ]]; then
   .venv/bin/python -m scripts.build_world
 fi
 
+if [[ ! -f data/eval_uci.json ]]; then
+  echo "Note: data/eval_uci.json is missing, so Evidence will show 'Backtest not run yet' for the UCI section."
+  echo "      Make it with: (cd backend && .venv/bin/python -m scripts.backtest_uci data/uci/online_retail_II.xlsx)"
+fi
+
 # ---- frontend
 cd "$ROOT/frontend"
 if [[ ! -d node_modules ]]; then say "Installing frontend packages"; npm ci --no-audit --no-fund; fi

@@ -10,6 +10,7 @@ import { BlockSkeleton, EmptyState, ErrorState, Section } from '@/components/Sta
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
 import { formatDate, formatINRShort, humanize } from '@/lib/format'
+import { usePrefs } from '@/lib/prefs'
 import { useUser } from '@/lib/session'
 import type { Account360 } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -54,12 +55,20 @@ function ExpiryChip({ days }: { days: number }) {
   return <span className={cn('num rounded-md px-2 py-0.5 text-xs font-medium', tone)}>{days < 0 ? `${-days} days ago` : `${days} days`}</span>
 }
 
+// Held cards (collect first, caps) come back with the open ones; count them apart so "3 open" never means "3 held".
+function openLabel(cards: Account360['open_cards']): string {
+  const held = cards.filter((c) => c.state === 'suppressed').length
+  const open = cards.length - held
+  return held ? `${open} open, ${held} held` : `${open} open`
+}
+
 export default function AccountPage() {
   const { partyId = '' } = useParams()
+  const { lang } = usePrefs()
   const me = useUser()
   const q = useQuery({
-    queryKey: ['account', partyId],
-    queryFn: ({ signal }) => api<Account360>(`/accounts/${encodeURIComponent(partyId)}`, { signal }),
+    queryKey: ['account', partyId, lang],
+    queryFn: ({ signal }) => api<Account360>(`/accounts/${encodeURIComponent(partyId)}?lang=${lang}`, { signal }),
   })
 
   if (q.isPending) return <BlockSkeleton rows={5} />
@@ -116,7 +125,7 @@ export default function AccountPage() {
             )}
           </Section>
 
-          <Section title="Open recommendations" aside={`${a.open_cards.length} open`}>
+          <Section title="Open recommendations" aside={openLabel(a.open_cards)}>
             {a.open_cards.length ? (
               <ul className="flex flex-col gap-2">
                 {a.open_cards.map((c) => (

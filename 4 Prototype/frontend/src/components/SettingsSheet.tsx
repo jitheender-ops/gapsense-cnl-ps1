@@ -13,6 +13,8 @@ import { formatPct, humanize } from '@/lib/format'
 import { useSettings } from '@/lib/queries'
 import type { Settings } from '@/lib/types'
 
+const AUTO_W = 0.25 // validated default (eval: shipped value_weight)
+
 type Known = { label: string; help: string; min: number; max: number; step: number; show: (v: number) => string }
 
 // Ranking settings the sales head tunes. Unknown numeric keys still render as plain inputs.
@@ -57,7 +59,8 @@ function Form({ initial, onDone }: { initial: Settings; onDone: () => void }) {
     },
     onError: (err) => toast.error(`Not saved: ${err.message}`),
   })
-  const keys = Object.keys(draft).filter((k) => typeof draft[k] === 'number')
+  // value_weight null means 'the weight validation picked' (0.25 today): show the slider at that value
+  const keys = Object.keys(draft).filter((k) => typeof draft[k] === 'number' || (k === 'value_weight' && draft[k] == null))
   const ordered = [...Object.keys(KNOWN).filter((k) => keys.includes(k)), ...keys.filter((k) => !KNOWN[k])]
 
   return (
@@ -71,13 +74,13 @@ function Form({ initial, onDone }: { initial: Settings; onDone: () => void }) {
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4">
         {ordered.map((k) => {
           const meta = KNOWN[k]
-          const v = draft[k]
+          const v = draft[k] ?? AUTO_W
           const id = `setting-${k}`
           return meta ? (
             <div key={k} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between">
                 <Label htmlFor={id}>{meta.label}</Label>
-                <span className="num text-sm font-medium">{meta.show(v)}</span>
+                <span className="num text-sm font-medium">{draft[k] == null ? `auto (${meta.show(v)})` : meta.show(v)}</span>
               </div>
               <Slider
                 id={id}

@@ -86,8 +86,8 @@ export function CardRow({ card, showOwner }: { card: Card; showOwner?: boolean }
         <DueLine card={card} />
         {showOwner ? (
           <span className="text-xs text-muted-foreground">
-            {card.owner_user}
-            {card.solution_lead ? ` → ${card.solution_lead}` : ''}
+            {card.state === 'reassigned' ? `With ${card.owner_user}` : card.owner_user}
+            {card.solution_lead && card.solution_lead !== card.owner_user ? ` → ${card.solution_lead}` : ''}
           </span>
         ) : null}
         <span className="text-xs text-muted-foreground">{ENGINE_LABEL[card.engine] ?? card.engine} · {humanize(card.state)}</span>

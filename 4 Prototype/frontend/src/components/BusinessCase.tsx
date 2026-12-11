@@ -21,7 +21,8 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
   const worst = bc.scenarios.reduce((m, s) => (s.result_cr < m.result_cr ? s : m), bc.scenarios[0])
   const best = bc.scenarios.reduce((m, s) => (s.result_cr > m.result_cr ? s : m), bc.scenarios[0])
   const data = bc.scenarios.map((s) => ({ ...s, label: s.lift_pct ? `${s.name} (${s.lift_pct}% lift)` : s.name }))
-  const partKeys = [...new Set(bc.scenarios.flatMap((s) => Object.keys(s.parts)))]
+  // incremental_revenue is the revenue the margin is earned on, not a term of the sum, so it stays out of the add-up table
+  const partKeys = [...new Set(bc.scenarios.flatMap((s) => Object.keys(s.parts)))].filter((k) => k !== 'incremental_revenue')
   const maxLoss = bc.max_loss_if_stopped_cr ?? DECK_MAX_LOSS_CR
 
   return (

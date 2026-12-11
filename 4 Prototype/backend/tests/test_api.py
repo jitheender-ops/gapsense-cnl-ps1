@@ -312,7 +312,7 @@ def test_whatsapp_is_bounded_and_carries_no_customer_names(world, as_):
         w = as_("s.rao").get(f"/api/whatsapp/s.rao?lang={lang}").json()
         assert w["chars"] == len(w["text"]) <= 1024 and w["text"].startswith("*GapSense*")
         assert not any(n in w["text"] for n in NAMES)
-        assert "/digest" in w["text"] and "85" in w["text"]
+        assert "/today" in w["text"] and "85" in w["text"]  # /today is the digest screen in the app
     assert as_("head").get("/api/whatsapp/a.khan").status_code == 200
 
 

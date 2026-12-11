@@ -38,7 +38,7 @@ const NOT_NOW_REASONS = [
 const DONE: Record<Decision, string> = {
   accept: 'Accepted. First contact due in one business day.',
   not_now: 'Snoozed with your reason.',
-  need_lead: 'Sent to the Solution Lead.',
+  need_lead: 'Sent for specialist help: the Solution Lead, or the sales head where none is assigned.',
   contacted: 'First contact logged.',
   won: 'Marked as won.',
 }
@@ -73,7 +73,10 @@ function useDecide(lang: Lang) {
       toast.error(`Not saved: ${err.message}`)
     },
     onSuccess: (_d, vars) => toast.success(DONE[vars.decision]),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['digest'] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['digest'] })
+      qc.invalidateQueries({ queryKey: ['whatsapp'] })
+    },
   })
 }
 

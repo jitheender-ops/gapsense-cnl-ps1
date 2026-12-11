@@ -10,6 +10,7 @@ Run: GAPSENSE_DEV=1 .venv/bin/uvicorn gapsense.api:app --port 8765   (from backe
 """
 import hashlib
 import json
+import os
 import queue
 import re
 import sqlite3
@@ -761,7 +762,7 @@ def flag(rec_id: Id, body: FlagIn, user: Deciders, con: Con):
 
 
 WA = {  # WhatsApp utility template: counts, ₹/day and SLA stage only; no customer names (login link instead)
-    "en": {"intro": "{name}: {n} open opportunities, est. profit ₹{gp}.", "line": "{i}. {what} · ₹{per_day}/day · {stage}",
+    "en": {"intro": "{name}: {n} open {opps}, est. profit ₹{gp}.", "line": "{i}. {what} · ₹{per_day}/day · {stage}",
            "overdue": " · overdue", "more": "+{n} more in GapSense.",
            "none": "No open opportunities today.", "link": "Open GapSense to act (login required): {url}",
            "engine": {"cross_sell": "Cross-sell", "solution_gap": "Solution gap", "renewal": "Renewal"}},
@@ -779,7 +780,7 @@ WA = {  # WhatsApp utility template: counts, ₹/day and SLA stage only; no cust
 def whatsapp_text(name: str, rows, total: int, gp: float, today: str, url: str, lang: str) -> str:
     """Top cards as numbered lines while the body stays within WhatsApp's 1,024 characters."""
     t, d = WA[lang], date.fromisoformat(today)
-    head = [f"*GapSense* · {d.day} {d:%b %Y}", t["intro"].format(name=name, n=total, gp=rank.inr(gp)) if total else t["none"]]
+    head = [f"*GapSense* · {d.day} {d:%b %Y}", t["intro"].format(name=name, n=total, gp=rank.inr(gp), opps="opportunity" if total == 1 else "opportunities") if total else t["none"]]
     tail = [t["link"].format(url=url)]
     lines = []
     for i, r in enumerate(rows, 1):
@@ -803,8 +804,9 @@ def whatsapp(user_id: Id, request: Request, user: _role("seller", "solution_lead
         audit.append(con, user.user_id, "authz.deny", f"user:{user_id}")
         raise HTTPException(404, "Not found")
     rows, total, gp = _digest_rows(con, user_id, 10, 0)
-    # ponytail: link host comes from the request; a real send would take the public URL from config
-    text = whatsapp_text(target["name"], rows, total, gp, today, f"{request.base_url}digest", lang)
+    # The app's public address: GAPSENSE_PUBLIC_URL, else the local demo frontend, else this server
+    base = os.environ.get("GAPSENSE_PUBLIC_URL") or ("http://localhost:5179/" if auth.DEV else str(request.base_url))
+    text = whatsapp_text(target["name"], rows, total, gp, today, f"{base.rstrip('/')}/today", lang)
     return {"text": text, "chars": len(text), "lang": lang, "review_status": rank.REVIEW_STATUS[lang]}
 
 
@@ -857,7 +859,7 @@ def accounts(user: _role("seller", "sales_head", "finance"), con: Con, page: Pag
 
 
 @api.get("/accounts/{party_id}", response_model=Account360)
-def account_360(party_id: Id, user: Internal, con: Con, today: Today):
+def account_360(party_id: Id, user: Internal, con: Con, today: Today, lang: Literal["en", "hi", "te"] = "en"):
     auth.assert_party_access(user, party_id, con)
     party = con.execute("SELECT * FROM party WHERE party_id = ?", (party_id,)).fetchone()
 
@@ -910,7 +912,7 @@ def account_360(party_id: Id, user: Internal, con: Con, today: Today):
         "registrations": list(regs.values()), "source_accounts": sources, "categories": categories,
         "projects": [{**dict(p), "coverage": cover[p["project_id"]], "x_of_n": _x_of_n(cover[p["project_id"]])}
                      for p in projects],
-        "subscriptions": [dict(s) for s in subs], "credit": credit, "open_cards": [_card(r, today) for r in cards],
+        "subscriptions": [dict(s) for s in subs], "credit": credit, "open_cards": [_card(r, today, lang) for r in cards],
         "provenance": {**CARD_PROV, "value_12m": SYNTHETIC, "credit": SYNTHETIC, "subscriptions": SYNTHETIC},
     }
 

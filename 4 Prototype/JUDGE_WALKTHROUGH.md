@@ -19,20 +19,24 @@ Open **http://localhost:5179** and click any demo account to sign in (no passwor
 | `fin` | Finance | Steward queue (merge fixes), audit chain check |
 
 ## The 5-minute path (every step checked on 11 Dec)
-1. **Join** (`head` or `s.rao`, Accounts or Ctrl+K): search "Sai Secure". Three division records (Brand, Enterprise, Market Entry) are one PAN-keyed account. As `fin`, the steward queue shows the record with a **mistyped GSTIN** and the suggested fix.
+1. **Join** (`head` or `s.rao`, Accounts or Ctrl+K): search "Sai Secure". Two division records (Market Entry by GSTIN, Enterprise by PAN) join into one account automatically; the third (Brand) has a **mistyped GSTIN**, so it waits in the steward queue (`fin`) with the suggested fix.
 2. **Partner designs a site** (`sai`, Design a site): type a site in your own words, e.g. *"office, 3 floors, 40 cameras, 30-day recording, government"*. The builder returns a certified bill of materials (13 lines for this example) with the partner's recurring share. Register it: protected for 90 days.
 3. **Spot and rank** (`s.rao`, Today): the **Andheri office** card is second in today's list: 6 of 9 components, no cabling or AMC; ₹1,88,200 order, ₹40,460 gross profit, ₹1,046 per day of working capital. Each card says why it is there.
 4. **Route**: open the WhatsApp preview, switch Hindi or Telugu, press **Accept** (logged in the audit chain).
 5. **Escalate** (`head`, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead). Sign in as `sl.surveillance` to see them land.
-6. **Prove** (`head`, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, trade-off curve for the value weight (default 0.25), power calculator, business case.
+6. **Prove** (`head`, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, power calculator, business case. The UCI real-data backtest and the trade-off curve for the value weight (default 0.25) show when `backend/data/eval_uci.json` is present (see below).
 
 ## Try your own inputs
 Nothing is tied to the scripted data. For example:
 - **Site text** in plain English, Hinglish, number words or typos: *"godown with forty five camras, 2 flors"*, *"police station with 1,200 cameras, 60 days recording"* (read as a government site). Edit any field the builder read wrong.
 - **Registration** with any new end customer and GSTIN. A mistyped GSTIN says which character is wrong; spaces and dashes are fine. A double submit is refused with the existing project.
 - **Account search** with partial names, any word order or typos ("Sia Secure").
-- **Decisions** on any card (Accept, Not now with a reason, Need Solution Lead, Contacted, Won), and **Advance time** to any later date. The clock only moves forward.
+- **Decisions** on any card (Accept, Not now with a reason, Need Solution Lead, Contacted, Won), and **Advance time** up to 60 business days ahead. The clock only moves forward; `./run_demo.sh --fresh` resets it.
 Bad input gets a plain error message, never a crash (344 ad-hoc checks on 11 Dec, no server errors).
+
+## Before the panel
+- `run_demo.sh` warns if `backend/data/eval_uci.json` is missing. Make it with `.venv/bin/python -m scripts.backtest_uci data/uci/online_retail_II.xlsx` in `backend/` (the UCI file is not in the repo). A rebuild keeps it.
+- **Run engines** on the dashboard asks before it runs: it rebuilds every card and changes the counts.
 
 ## Checks you can run
 ```bash

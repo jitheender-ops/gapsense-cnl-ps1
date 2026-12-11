@@ -100,7 +100,7 @@ function TickDialog() {
         <DialogHeader>
           <DialogTitle>Advance the SLA clock</DialogTitle>
           <DialogDescription>
-            Runs every escalation due up to the chosen date: nudges at T+3, reassignment to the Solution Lead at T+7, stale at T+30. For demos only.
+            Runs every escalation due up to the chosen date: nudges at T+3, reassignment at T+7 (to the Solution Lead, or the sales head where none is assigned), stale at T+30. Up to 60 business days ahead. For demos only.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -114,7 +114,7 @@ function TickDialog() {
           <p className="text-sm text-muted-foreground">Demo clock today: {formatDate(today)}</p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="as-of">Run escalations up to</Label>
-            <Input id="as-of" type="date" required min={today} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <Input id="as-of" type="date" required min={today} max={after(60)} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </div>
           <div className="flex flex-wrap gap-2">
             {[1, 3, 7].map((n) => (
@@ -222,7 +222,13 @@ export default function DashboardPage() {
 
   const actions = (
     <>
-      <Button onClick={() => run.mutate(undefined)} disabled={run.isPending}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          if (window.confirm('Run all engines now? This rebuilds every open recommendation and changes the counts on this page.')) run.mutate(undefined)
+        }}
+        disabled={run.isPending}
+      >
         {run.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Play aria-hidden />}
         {run.isPending ? 'Running engines…' : 'Run engines'}
       </Button>
@@ -363,7 +369,7 @@ export default function DashboardPage() {
         </Section>
       </div>
 
-      <Section title="Escalations" aside="Moved past T+3 without action">
+      <Section title="Escalations" aside="Reassigned at T+7 without action">
         {d.escalations.length ? (
           <ul className="flex flex-col gap-2">
             {d.escalations.map((c) => (
