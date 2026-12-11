@@ -223,6 +223,17 @@ CREATE INDEX IF NOT EXISTS ix_tl_party ON transaction_line(party_id);
 CREATE INDEX IF NOT EXISTS ix_src_party ON source_account(party_id);
 CREATE INDEX IF NOT EXISTS ix_rec_owner ON recommendation_log(owner_user, state);
 CREATE INDEX IF NOT EXISTS ix_proj_partner ON project(partner_id);
+-- lookups by project, party, GSTIN and source id (coverage, account 360, renewals, steward merges, dashboard arms)
+CREATE INDEX IF NOT EXISTS ix_tl_project ON transaction_line(project_id);
+CREATE INDEX IF NOT EXISTS ix_tl_src ON transaction_line(src_id);
+CREATE INDEX IF NOT EXISTS ix_tl_party_date ON transaction_line(party_id, inv_date);
+CREATE INDEX IF NOT EXISTS ix_ib_project ON installed_base(project_id);
+CREATE INDEX IF NOT EXISTS ix_sub_project ON subscription(project_id);
+CREATE INDEX IF NOT EXISTS ix_sub_party ON subscription(party_id);
+CREATE INDEX IF NOT EXISTS ix_sub_reseller ON subscription(reseller_id);
+CREATE INDEX IF NOT EXISTS ix_reg_party ON registration(party_id);
+CREATE INDEX IF NOT EXISTS ix_site_gstin ON site(gstin);
+CREATE INDEX IF NOT EXISTS ix_rec_party ON recommendation_log(party_id);
 """
 
 

@@ -367,12 +367,17 @@ def pick_sku(shelf, party_id, skus):
     if not skus:
         return None
 
+    tails, auth = shelf.setdefault("_sku_tail", {}), shelf.setdefault("_auth", {})   # per-shelf memos (shelf is read-only)
+
     def key(s):
         p = shelf["products"][s]
         b = p["brand"]
-        return (authorised(shelf, party_id, b), shelf["prefs_cat"][(party_id, p["category"], b)],
-                shelf["prefs"][(party_id, b)], in_stock(shelf, s), rebate_pct(shelf, b, p["category"]),
-                shelf["buyers"][s], p["gm_pct"], s)
+        if (party_id, b) not in auth:
+            auth[(party_id, b)] = authorised(shelf, party_id, b)
+        if s not in tails:     # the party-independent part of the key
+            tails[s] = (in_stock(shelf, s), rebate_pct(shelf, b, p["category"]), shelf["buyers"][s], p["gm_pct"], s)
+        return (auth[(party_id, b)], shelf["prefs_cat"][(party_id, p["category"], b)], shelf["prefs"][(party_id, b)],
+                *tails[s])
     return max(skus, key=key)
 
 
@@ -415,8 +420,22 @@ def _candidate(party_id, project_id, engine, sku, shelf, qty, probability, credi
 _MODELS: dict = {}  # fingerprint -> (connection, model); the connection is held so its id() is not reused
 
 
-def _cnl_fold(con, as_of, level, cutoff_days_before):
+def _cnl_fold(con, as_of, level, cutoff_days_before, data=None):
     """Category-level (items = categories) or SKU-level (items = SKUs, scored up to categories) fold."""
+    parties, prods, cats, sku_cat, seg, acc, sku, day, gm, qty = data or _fold_data(con, as_of)
+    end = np.datetime64(as_of[:10], "D").astype(np.int64)
+    cutoff = end - cutoff_days_before
+    if level == "category":
+        fold = make_fold(acc, sku_cat[sku], day, gm, cutoff, end, len(parties), len(cats), seg)
+    else:
+        fold = make_fold(acc, sku, day, gm, cutoff, end, len(parties), len(prods), seg, sku_cat, len(cats))
+    med_qty = _group_median(sku_cat[sku], qty, len(cats))
+    return fold, [p for p, _ in parties], cats, med_qty
+
+
+def _fold_data(con, as_of):
+    """The ledger as arrays, read once per training (tune's two levels and the refit share it; make_fold
+    only reads its inputs)."""
     rows = con.execute("SELECT party_id, sku, inv_date, gross_margin, qty FROM transaction_line "
                        "WHERE party_id IS NOT NULL AND inv_date < ?", (as_of,)).fetchall()
     parties = con.execute("SELECT party_id, segment FROM party ORDER BY party_id").fetchall()
@@ -433,28 +452,23 @@ def _cnl_fold(con, as_of, level, cutoff_days_before):
     day = np.array([r[2][:10] for r in rows], "datetime64[D]").astype(np.int64)
     gm = np.fromiter((r[3] for r in rows), float, len(rows))
     qty = np.fromiter((r[4] for r in rows), float, len(rows))
-    end = np.datetime64(as_of[:10], "D").astype(np.int64)
-    cutoff = end - cutoff_days_before
-    if level == "category":
-        fold = make_fold(acc, sku_cat[sku], day, gm, cutoff, end, len(parties), len(cats), seg)
-    else:
-        fold = make_fold(acc, sku, day, gm, cutoff, end, len(parties), len(prods), seg, sku_cat, len(cats))
-    med_qty = _group_median(sku_cat[sku], qty, len(cats))
-    return fold, [p for p, _ in parties], cats, med_qty
+    return parties, prods, cats, sku_cat, seg, acc, sku, day, gm, qty
 
 
-def tune(con, as_of: str) -> dict:
+def tune(con, as_of: str, data=None) -> dict:
     """Temporal validation: train before as_of - 90 days, validate on the 90 days to as_of, at both the
     category and the SKU level (SKU scores rolled up to categories); the better level ships."""
-    results = {level: tune_fold(_cnl_fold(con, as_of, level, VAL_DAYS)[0]) for level in ("category", "sku")}
+    data = data or _fold_data(con, as_of)
+    results = {level: tune_fold(_cnl_fold(con, as_of, level, VAL_DAYS, data)[0]) for level in ("category", "sku")}
     level = max(results, key=lambda lv: results[lv]["p_at_k"])          # ties: category (Saraei +23%)
     return {**results[level], "level": level, "by_level": {lv: r["p_at_k"] for lv, r in results.items()}}
 
 
 def train(con, as_of: str) -> dict:
     """Tune, then refit the shipped configuration on every line before as_of."""
-    cfg = tune(con, as_of)
-    fold, parties, cats, med_qty = _cnl_fold(con, as_of, cfg["level"], 0)
+    data = _fold_data(con, as_of)
+    cfg = tune(con, as_of, data)
+    fold, parties, cats, med_qty = _cnl_fold(con, as_of, cfg["level"], 0, data)
     rows = fold.eligible
     owned = fold.owned
     co = owned.T.astype(np.float32) @ owned.astype(np.float32)          # distinct co-buyers per category pair

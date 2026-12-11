@@ -5,6 +5,7 @@ T+0 created -> T+1 accept/reject with reason -> T+2 first contact -> T+3 nudge c
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import random
@@ -55,7 +56,12 @@ def add_business_days(d, n: int) -> str:
 
 def business_days_between(a, b) -> int:
     """Business days in (a, b]; 0 when b <= a."""
-    a, b = np.datetime64(str(a)[:10]), np.datetime64(str(b)[:10])
+    return _busdays(str(a)[:10], str(b)[:10])
+
+
+@functools.lru_cache(maxsize=65536)
+def _busdays(a: str, b: str) -> int:   # pure in the two dates (the calendar is a constant): every card's SLA stage asks
+    a, b = np.datetime64(a), np.datetime64(b)
     return max(0, int(np.busday_count(a + _DAY, b + _DAY, busdaycal=_CAL)))
 
 
@@ -265,6 +271,20 @@ def tick(con, as_of: str) -> dict:
         audit.append(con, "sla", action, r["rec_id"], {"from": r["state"], "to": to, "owner": owner})
         counts[action] += 1
 
+    own_tx = not con.in_transaction
+    if own_tx:      # one write transaction for the whole tick, not one commit per audit row
+        con.execute("BEGIN IMMEDIATE")
+    try:
+        _ladder(rows, as_of, heads, notify, move)
+    except BaseException:
+        if own_tx:
+            con.rollback()
+        raise
+    con.commit()
+    return dict(counts)
+
+
+def _ladder(rows, as_of, heads, notify, move) -> None:
     for r in rows:
         age = business_days_between(r["created_at"], as_of)
         if business_days_between(r["decided_at"] or r["created_at"], as_of) >= 30:
@@ -286,8 +306,6 @@ def tick(con, as_of: str) -> dict:
             if due:
                 notify(r, action, **detail)
                 break
-    con.commit()
-    return dict(counts)
 
 
 # ---------------------------------------------------------------- pipeline

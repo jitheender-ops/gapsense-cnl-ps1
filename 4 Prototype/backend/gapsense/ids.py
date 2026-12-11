@@ -3,6 +3,7 @@
 Spec: research_notes/GapSense engine mechanisms and security/identity_resolution.md (§1 GSTIN, §2 PAN,
 §3 tiered resolver + Fellegi-Sunter scoring, §4 name normalisation, §6 failure modes).
 """
+import functools
 import math
 import re
 import sqlite3
@@ -98,14 +99,33 @@ def state_of(g) -> str | None:
     return STATES.get(_clean(g)[:2])
 
 
+_VALUE = {c: i for i, c in enumerate(ALPHABET)}
+# gstin_check_char's per-position term p // 36 + p % 36, tabulated: _TERM[i][value of char i]
+_TERM = [[p // 36 + p % 36 for p in (v * (1 if i % 2 == 0 else 2) for v in range(36))] for i in range(14)]
+
+
 def suggest_gstin_fix(s) -> list[str]:
     """Valid GSTINs one substitution or one adjacent swap away. For the steward only; never auto-applied."""
-    g = _clean(s)
+    return list(_gstin_fixes(_clean(s)))
+
+
+@functools.lru_cache(maxsize=4096)
+def _gstin_fixes(g: str) -> tuple[str, ...]:
+    """valid_gstin over every candidate, inlined: candidates are already clean, so format and state first,
+    then the check character from the tabulated terms (pure function of g, hence cached)."""
     if len(g) != 15:
-        return []
+        return ()
     cands = {g[:i] + c + g[i + 1:] for i in range(15) for c in ALPHABET if c != g[i]}
     cands |= {g[:i] + g[i + 1] + g[i] + g[i + 2:] for i in range(14) if g[i] != g[i + 1]}
-    return sorted(c for c in cands if valid_gstin(c))
+    match, out = GSTIN_RE.match, []
+    for c in cands:
+        if match(c) and c[:2] in STATES:
+            total = 0
+            for i in range(14):
+                total += _TERM[i][_VALUE[c[i]]]
+            if ALPHABET[(36 - total % 36) % 36] == c[14]:
+                out.append(c)
+    return tuple(sorted(out))
 
 
 # ---------------------------------------------------------------- names
