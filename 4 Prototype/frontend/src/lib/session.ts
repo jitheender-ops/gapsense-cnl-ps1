@@ -94,9 +94,10 @@ export function useLogout() {
 export type NavItem = { to: string; label: string; roles: Role[] }
 
 /** One list drives the sidebar, the phone tab bar, the command palette and the role guard. */
+// A role's first item is its home screen (homeFor): Dashboard for the sales head, Today for sellers and leads.
 export const NAV: NavItem[] = [
-  { to: '/today', label: 'Today', roles: ['seller', 'solution_lead'] },
   { to: '/dashboard', label: 'Dashboard', roles: ['sales_head'] },
+  { to: '/today', label: 'Today', roles: ['seller', 'solution_lead', 'sales_head'] },
   { to: '/evidence', label: 'Evidence', roles: ['sales_head'] },
   { to: '/finance', label: 'Finance', roles: ['finance'] },
   { to: '/build', label: 'Design a site', roles: ['partner'] },

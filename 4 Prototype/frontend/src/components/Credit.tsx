@@ -46,7 +46,7 @@ const CHIP_HELP: Record<Credit['status'], string> = {
   ok: 'Within the credit limit and nothing more than 30 days overdue.',
   collect_first: `Collect first: ${HOLD_REASON.collect_first}. New cards for this account are held.`,
   over_limit: `Over limit: ${HOLD_REASON.over_limit}. New cards for this account are held.`,
-  kill_switch: `Kill switch on: ${HOLD_REASON.kill_switch}. Every open card for this account is held.`,
+  kill_switch: `Kill switch on: ${HOLD_REASON.kill_switch}. New cards for this account are held. Cards a seller already accepted or contacted stay.`,
 }
 
 export function CreditChip({ credit }: { credit: Credit }) {
@@ -102,12 +102,17 @@ export function KillSwitch({ partyId, partyName, credit }: { partyId: string; pa
     mutationFn: ({ next, why }: { next: boolean; why: string }) =>
       api(`/credit/${encodeURIComponent(partyId)}/kill-switch`, { method: 'POST', body: { on: next, reason: why } }),
     onSuccess: (d, { next }) => {
-      const held = d && typeof d === 'object' && typeof (d as { held?: unknown }).held === 'number' ? (d as { held: number }).held : null
-      toast.success(
-        next
-          ? `Kill switch on for ${partyName}.${held !== null ? ` ${formatInt(held)} open card${held === 1 ? '' : 's'} held.` : ''}`
-          : `Kill switch off for ${partyName}. Cards come back at the next engine run.`,
-      )
+      const count = (key: 'held' | 'kept') => {
+        const v = d && typeof d === 'object' ? (d as Record<string, unknown>)[key] : undefined
+        return typeof v === 'number' ? v : null
+      }
+      const held = count('held')
+      const kept = count('kept')
+      const heldText = held !== null ? ` ${formatInt(held)} new card${held === 1 ? '' : 's'} held.` : ''
+      const keptText = kept
+        ? ` ${formatInt(kept)} card${kept === 1 ? '' : 's'} a seller already took on ${kept === 1 ? 'stays' : 'stay'}, so check ${kept === 1 ? 'it' : 'them'} with the seller.`
+        : ''
+      toast.success(next ? `Kill switch on for ${partyName}.${heldText}${keptText}` : `Kill switch off for ${partyName}. Cards come back at the next engine run.`)
       qc.invalidateQueries({ queryKey: ['account', partyId] })
       qc.invalidateQueries({ queryKey: ['digest'] })
       qc.invalidateQueries({ queryKey: ['dashboard'] })
@@ -138,7 +143,7 @@ export function KillSwitch({ partyId, partyName, credit }: { partyId: string; pa
             <AlertDialogTitle>{pending ? `Turn on the kill switch for ${partyName}?` : `Turn off the kill switch for ${partyName}?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {pending
-                ? 'All open cards for this account, including accepted ones, are held now. They come back only after finance turns the switch off and the next engine run happens. Existing orders are not affected. The change is written to the audit log.'
+                ? 'New cards for this account are held now, and the engine holds any new ones while the switch is on. Cards a seller has already accepted or contacted stay, so check them with the seller. Held cards come back only after finance turns the switch off and the next engine run happens. Existing orders are not affected. The change is written to the audit log.'
                 : 'Cards for this account come back at the next engine run, as new cards, subject to the usual credit checks. The change is written to the audit log.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

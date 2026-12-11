@@ -72,6 +72,7 @@ function useAction(path: string, done: (data: unknown) => string) {
       qc.invalidateQueries({ queryKey: ['clock'] })
       qc.invalidateQueries({ queryKey: ['dashboard'] })
       qc.invalidateQueries({ queryKey: ['digest'] })
+      qc.invalidateQueries({ queryKey: ['whatsapp'] })
       qc.invalidateQueries({ queryKey: ['account'] })
     },
     onError: (err) => toast.error(err.message),
@@ -402,9 +403,14 @@ export default function DashboardPage() {
         id="escalations"
         title="Escalations"
         aside={
-          k.escalated
-            ? `Latest ${formatInt(d.escalations.length)} of ${formatInt(k.escalated)}. Cards with no Solution Lead come to you.`
-            : 'Cards with no Solution Lead come to you.'
+          <>
+            {k.escalated
+              ? `Latest ${formatInt(d.escalations.length)} of ${formatInt(k.escalated)}. Cards with no Solution Lead come to you.`
+              : 'Cards with no Solution Lead come to you.'}{' '}
+            <Link to="/today" className="font-medium text-primary hover:underline">
+              Act on these in Today
+            </Link>
+          </>
         }
       >
         {d.escalations.length ? (

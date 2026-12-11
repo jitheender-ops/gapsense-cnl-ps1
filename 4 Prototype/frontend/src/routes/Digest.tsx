@@ -76,6 +76,7 @@ function useDecide(lang: Lang) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['digest'] })
       qc.invalidateQueries({ queryKey: ['whatsapp'] })
+      qc.invalidateQueries({ queryKey: ['dashboard'] }) // the head's escalation list and counts
     },
   })
 }
@@ -421,6 +422,7 @@ export default function DigestPage() {
   }, [cards, index, decide, focusCard, navigate, me.role])
 
   const provGp = provOf(digest.data?.provenance, 'est_gp', 'synthetic')
+  const isHead = me.role === 'sales_head' // works escalated cards in English, like the rest of the head's screens
   const hasAccounts = NAV.some((n) => n.to === '/accounts' && n.roles.includes(me.role))
 
   return (
@@ -430,7 +432,7 @@ export default function DigestPage() {
           title="Today"
           actions={
             <>
-              <LangToggle className="sm:hidden" />
+              {isHead ? null : <LangToggle className="sm:hidden" />}
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="outline" className="xl:hidden">
@@ -480,7 +482,13 @@ export default function DigestPage() {
         ) : digest.isError ? (
           <ErrorState error={digest.error} onRetry={() => digest.refetch()} />
         ) : cards.length === 0 ? (
-          me.role === 'solution_lead' ? (
+          isHead ? (
+            <EmptyState title="Nothing waiting for you">
+              Nothing has reached you yet. Cards with no Solution Lead come to you when they sit untouched for 7 business days.
+              Press Advance time on the <Link to="/dashboard" className="font-medium text-primary hover:underline">Dashboard</Link> to
+              see this.
+            </EmptyState>
+          ) : me.role === 'solution_lead' ? (
             <EmptyState title="Nothing waiting for you">
               Nothing has reached you yet. Cards come to you when a seller presses Need Solution Lead, or when a card sits untouched
               for 7 business days. To see this in the demo, sign in as head, open Dashboard and press Advance time by 7 days.

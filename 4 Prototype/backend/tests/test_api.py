@@ -187,7 +187,7 @@ ROUTES = [  # method, path, body, roles allowed (others: 403; anonymous: 401)
     ("GET", "/api/me", None, "*"),
     ("GET", "/api/clock", None, "*"),
     ("POST", "/api/clock", TICK, {"sales_head"}),
-    ("GET", "/api/digest", None, {"seller", "solution_lead"}),
+    ("GET", "/api/digest", None, {"seller", "solution_lead", "sales_head"}),
     ("POST", "/api/recs/R-GAP/flag", {"reason": "wrong site"}, {"seller", "solution_lead", "sales_head"}),
     ("POST", "/api/recs/R-GAP/decision", {"decision": "accept"}, {"seller", "solution_lead", "sales_head"}),
     ("GET", "/api/whatsapp/s.rao", None, {"seller", "solution_lead", "sales_head"}),
@@ -303,17 +303,24 @@ def test_digest_order_states_and_languages(as_):
     assert as_("s.rao").get("/api/digest?lang=fr").status_code == 422
 
 
-def test_whatsapp_is_bounded_and_carries_no_customer_names(world, as_):
+def test_whatsapp_lists_todays_top_five_by_account(world, as_):
     con = db.connect(world)
     for i in range(80):
         add_rec(con, f"R-BULK{i:02d}", ENT, "s.rao", "renewal", "amc", "AMC-CCTV-COMP-12", facts_xs(), 50 - i / 10)
     con.commit()
-    for lang in ("en", "hi", "te"):
+    top = as_("s.rao").get("/api/digest?limit=5").json()["cards"]
+    assert [c["rec_id"] for c in top] == ["R-GAP", "R-XS", "R-EXP", "R-PROP", "R-ENT"]
+    accounts = [c["party_name"] + (f", {c['project_name']}" if c["project_name"] else "") for c in top]
+    for lang, verb in (("en", "Add cabling"), ("hi", "cabling जोड़ें"), ("te", "cabling జోడించండి")):
         w = as_("s.rao").get(f"/api/whatsapp/s.rao?lang={lang}").json()
         assert w["chars"] == len(w["text"]) <= 1024 and w["text"].startswith("*GapSense*")
-        assert not any(n in w["text"] for n in NAMES)
-        assert "/today" in w["text"] and "85" in w["text"]  # /today is the digest screen in the app
+        lines = [l for l in w["text"].split("\n") if re.match(r"\d+\. ", l)]
+        assert [l.split(". ", 1)[1].split("*")[1] for l in lines] == accounts     # Today's top 5, same order
+        assert lines[0].startswith("1. *Sai Secure Systems, Andheri office*: ") and verb in lines[0] and "1,200" in lines[0]
+        assert "Ramesh" not in w["text"] and accounts[3].startswith("Proprietor ")  # natural persons stay pseudonymised
+        assert "/today" in w["text"] and "80" in w["text"]    # "+80 more": the backlog stays in the app
     assert as_("head").get("/api/whatsapp/a.khan").status_code == 200
+    assert as_("head").get("/api/whatsapp/head").status_code == 200                # the head's own escalations
 
 
 # ---------------------------------------------------------------- decisions and the SLA clock
@@ -364,13 +371,41 @@ def test_kill_switch_requires_reason_and_holds_cards(world, as_):
     fin = as_("fin")
     assert fin.post(f"/api/credit/{SAI}/kill-switch", json={"on": True}).status_code == 422
     r = fin.post(f"/api/credit/{SAI}/kill-switch", json={"on": True, "reason": "cheque bounced"})
-    assert r.json() == {"party_id": SAI, "kill_switch": True, "held": 2}
+    assert r.json() == {"party_id": SAI, "kill_switch": True, "held": 2, "kept": 0}
     assert [c["rec_id"] for c in as_("s.rao").get("/api/digest").json()["cards"]] == ["R-PROP", "R-ENT", "R-EXP"]  # pinned slot 3 sorts after 2 cards
     acct = as_("s.rao").get(f"/api/accounts/{SAI}").json()
     assert acct["credit"]["status"] == "kill_switch"
     assert all(c["guardrail_flags"] == ["kill_switch"] and c["reason_text"].startswith("Held") for c in acct["open_cards"])
     row = db.connect(world).execute("SELECT actor, detail FROM audit_log WHERE action = 'credit.kill_switch'").fetchone()
     assert row[0] == "fin" and json.loads(row[1])["reason"] == "cheque bounced"
+
+
+def test_kill_switch_leaves_cards_a_person_already_took_on(world, as_):
+    s = as_("s.rao")
+    assert s.post("/api/recs/R-GAP/decision", json={"decision": "accept"}).json()["state"] == "accepted"
+    assert as_("head").post("/api/sla/tick", json={"as_of": "2026-12-17"}).json()["sla.t7_reassign"] >= 1   # R-XS at T+7
+    assert db.connect(world).execute("SELECT state FROM recommendation_log WHERE rec_id = 'R-XS'").fetchone()[0] == "reassigned"
+    r = as_("fin").post(f"/api/credit/{SAI}/kill-switch", json={"on": True, "reason": "cheque bounced"})
+    assert r.json() == {"party_id": SAI, "kill_switch": True, "held": 1, "kept": 1}   # R-XS held (nobody acted), R-GAP kept
+    states = dict(db.connect(world).execute("SELECT rec_id, state FROM recommendation_log WHERE party_id = ?", (SAI,)))
+    assert states == {"R-GAP": "accepted", "R-XS": "suppressed"}
+    assert "R-GAP" in [c["rec_id"] for c in s.get("/api/digest").json()["cards"]]       # the seller still has it
+    assert s.post("/api/recs/R-GAP/decision", json={"decision": "contacted"}).json()["state"] == "contacted"
+
+
+def test_sales_head_works_cards_escalated_to_them(world, as_):
+    head = as_("head")
+    assert head.get("/api/digest").json()["cards"] == []                        # nothing reaches the head before T+7
+    assert head.post("/api/sla/tick", json={"as_of": "2026-12-17"}).status_code == 200
+    mine = head.get("/api/digest").json()["cards"]
+    assert {c["rec_id"] for c in mine} == {"R-XS", "R-EXP", "R-PROP", "R-ENT", "R-KHAN"}  # no Solution Lead: to the head
+    assert all(c["owner_user"] == "head" and c["state"] == "reassigned" for c in mine)
+    assert "R-GAP" not in {c["rec_id"] for c in mine}                            # R-GAP went to its Solution Lead
+    r = head.post("/api/recs/R-XS/decision", json={"decision": "accept"})
+    assert r.status_code == 200 and r.json()["state"] == "accepted" and r.json()["owner_user"] == "head"
+    assert head.post("/api/recs/R-ENT/decision", json={"decision": "not_now", "reason": "budget frozen"}).json()["state"] == "rejected"
+    w = head.get("/api/whatsapp/head").json()["text"]
+    assert "*Sai Secure Systems*: Offer display" in w and "Enterprise Corp*" in w
 
 
 # ---------------------------------------------------------------- accounts

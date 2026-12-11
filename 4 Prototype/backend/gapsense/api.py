@@ -38,6 +38,8 @@ MAX_LIMIT = 200
 POOL_SIZE = 8
 WA_MAX_CHARS = 1024          # WhatsApp template body limit
 OPEN_SQL = str(routing.OPEN)  # "('created', 'accepted', 'contacted', 'reassigned')": constants, not input
+# Open cards no person has acted on: new, or moved to a Solution Lead or the sales head by the T+7 clock alone
+UNTOUCHED_SQL = "state = 'created' OR (state = 'reassigned' AND decision_reason = 'sla.t7_reassign')"
 # Radix (react-remove-scroll) and sonner inject <style> elements; scripts stay 'self' only.
 SPA_CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; "
            "base-uri 'self'; form-action 'self'")
@@ -108,7 +110,7 @@ HeadOrFinance = _role("sales_head", "finance")
 Finance = _role("finance")
 Partner = _role("partner")
 Deciders = _role("seller", "solution_lead", "sales_head")
-DigestHolders = _role("seller", "solution_lead")
+DigestHolders = _role("seller", "solution_lead", "sales_head")   # the head works cards escalated to them
 
 Id = Annotated[str, PathParam(pattern=r"^[A-Za-z0-9_.-]{1,64}$")]
 
@@ -761,32 +763,46 @@ def flag(rec_id: Id, body: FlagIn, user: Deciders, con: Con):
     return {"rec_id": rec_id, "flagged": True}
 
 
-WA = {  # WhatsApp utility template: counts, ₹/day and SLA stage only; no customer names (login link instead)
-    "en": {"intro": "{name}: {n} open {opps}, est. profit ₹{gp}.", "line": "{i}. {what} · ₹{per_day}/day · {stage}",
+WA_TOP = 5                   # the same top cards the Today screen shows first (frontend TODAY_N)
+WA = {  # WhatsApp utility template: Today's top cards with the account, the action, ₹/day and SLA stage.
+    # Account names as on Today's list view: proprietors (natural persons) stay pseudonymised.
+    "en": {"intro": "{name}: {n} open {opps}, est. profit ₹{gp}.", "line": "{i}. *{account}*: {action} · ₹{per_day}/day · {stage}",
            "overdue": " · overdue", "more": "+{n} more in GapSense.",
            "none": "No open opportunities today.", "link": "Open GapSense to act (login required): {url}",
-           "engine": {"cross_sell": "Cross-sell", "solution_gap": "Solution gap", "renewal": "Renewal"}},
-    "hi": {"intro": "{name}: {n} खुले अवसर, अनुमानित लाभ ₹{gp}।", "line": "{i}. {what} · ₹{per_day}/दिन · {stage}",
+           "action": {"cross_sell": "Offer {what}", "solution_gap": "Add {what}", "renewal": "Renew {what}"}},
+    "hi": {"intro": "{name}: {n} खुले अवसर, अनुमानित लाभ ₹{gp}।", "line": "{i}. *{account}*: {action} · ₹{per_day}/दिन · {stage}",
            "overdue": " · समय सीमा पार", "more": "GapSense में {n} और।",
            "none": "आज कोई खुला अवसर नहीं।", "link": "कार्रवाई के लिए GapSense खोलें (लॉगिन आवश्यक): {url}",
-           "engine": {"cross_sell": "क्रॉस-सेल", "solution_gap": "सॉल्यूशन गैप", "renewal": "नवीनीकरण"}},
-    "te": {"intro": "{name}: {n} తెరిచి ఉన్న అవకాశాలు, అంచనా లాభం ₹{gp}.", "line": "{i}. {what} · ₹{per_day}/రోజు · {stage}",
+           "action": {"cross_sell": "{what} ऑफ़र करें", "solution_gap": "{what} जोड़ें", "renewal": "{what} का नवीनीकरण करें"}},
+    "te": {"intro": "{name}: {n} తెరిచి ఉన్న అవకాశాలు, అంచనా లాభం ₹{gp}.", "line": "{i}. *{account}*: {action} · ₹{per_day}/రోజు · {stage}",
            "overdue": " · గడువు దాటింది", "more": "GapSenseలో మరో {n}.", "none": "ఈ రోజు తెరిచి ఉన్న అవకాశాలు లేవు.",
            "link": "చర్య కోసం GapSense తెరవండి (లాగిన్ అవసరం): {url}",
-           "engine": {"cross_sell": "క్రాస్-సెల్", "solution_gap": "సొల్యూషన్ గ్యాప్", "renewal": "పునరుద్ధరణ"}},
+           "action": {"cross_sell": "{what} ఆఫర్ చేయండి", "solution_gap": "{what} జోడించండి", "renewal": "{what} పునరుద్ధరించండి"}},
 }
+WA_ACCOUNT_MAX = 60
+
+
+def _wa_account(r) -> str:
+    """The account as Today names it (party, then the project site), without WhatsApp's formatting marks."""
+    name = _display_name(r["party_id"], r["legal_name"], r["is_proprietor"])
+    if r["project_name"]:
+        name += f", {r['project_name']}"
+    name = " ".join(re.sub(r"[*_~`]", "", name).split())
+    return name if len(name) <= WA_ACCOUNT_MAX else name[:WA_ACCOUNT_MAX - 1].rstrip() + "…"
 
 
 def whatsapp_text(name: str, rows, total: int, gp: float, today: str, url: str, lang: str) -> str:
-    """Top cards as numbered lines while the body stays within WhatsApp's 1,024 characters."""
+    """Today's top cards (rows in digest order) as numbered lines, within WhatsApp's 1,024 characters."""
     t, d = WA[lang], date.fromisoformat(today)
     head = [f"*GapSense* · {d.day} {d:%b %Y}", t["intro"].format(name=name, n=total, gp=rank.inr(gp), opps="opportunity" if total == 1 else "opportunities") if total else t["none"]]
     tail = [t["link"].format(url=url)]
     lines = []
     for i, r in enumerate(rows, 1):
         stage, overdue = routing.sla_stage(r, today)
-        what = t["engine"][r["engine"]] + ": " + " + ".join(engines.label(c) for c in r["category"].split(" + "))
-        line = t["line"].format(i=i, what=what, per_day=rank.inr(r["priority"]), stage=stage) + (t["overdue"] if overdue else "")
+        what = " + ".join(engines.label(c) for c in r["category"].split(" + "))
+        action = t["action"].get(r["engine"], t["action"]["cross_sell"]).format(what=what)
+        line = t["line"].format(i=i, account=_wa_account(r), action=action, per_day=rank.inr(r["priority"]),
+                                stage=stage) + (t["overdue"] if overdue else "")
         if len("\n".join(head + lines + [line, t["more"].format(n=total)] + tail)) > WA_MAX_CHARS:
             break
         lines.append(line)
@@ -799,11 +815,12 @@ def whatsapp_text(name: str, rows, total: int, gp: float, today: str, url: str, 
 def whatsapp(user_id: Id, request: Request, user: _role("seller", "solution_lead", "sales_head"), con: Con,
              today: Today, lang: Literal["en", "hi", "te"] = "en"):
     target = con.execute("SELECT name, role FROM users WHERE user_id = ?", (user_id,)).fetchone()
-    if not (target and target["role"] in ("seller", "solution_lead")
-            and (user.role == "sales_head" or user.user_id == user_id)):
+    # own digest (the sales head's holds escalated cards), or the sales head previewing a seller's or lead's
+    if not (target and (user.user_id == user_id
+                        or (user.role == "sales_head" and target["role"] in ("seller", "solution_lead")))):
         audit.append(con, user.user_id, "authz.deny", f"user:{user_id}")
         raise HTTPException(404, "Not found")
-    rows, total, gp = _digest_rows(con, user_id, 10, 0)
+    rows, total, gp = _digest_rows(con, user_id, WA_TOP, 0)
     # The app's public address: GAPSENSE_PUBLIC_URL, else the local demo frontend, else this server
     base = os.environ.get("GAPSENSE_PUBLIC_URL") or ("http://localhost:5179/" if auth.DEV else str(request.base_url))
     text = whatsapp_text(target["name"], rows, total, gp, today, f"{base.rstrip('/')}/today", lang)
@@ -1143,14 +1160,22 @@ def steward_decide(item_id: Annotated[int, PathParam(ge=1, le=2**62)], body: Ste
 
 @api.post("/credit/{party_id}/kill-switch")
 def kill_switch(party_id: Id, body: KillSwitchIn, user: Finance, con: Con):
-    """Finance-only, reasoned and audited. On: the party's open cards are held at once (not at the next run)."""
+    """Finance-only, reasoned and audited. On: the party's cards nobody has acted on are held at once (not at the
+    next run), and the engine holds new ones while the switch is on (rank._check). Cards a person already took on
+    (accepted, contacted, or sent to a Solution Lead) stay with their owner; the answer counts them as 'kept' so
+    finance can check them with the seller."""
     with con:
         if not con.execute("UPDATE credit SET kill_switch = ? WHERE party_id = ?", (int(body.on), party_id)).rowcount:
             raise HTTPException(404, "Not found")
-        held = con.execute("UPDATE recommendation_log SET state = 'suppressed', decision_reason = 'kill_switch' "
-                           f"WHERE party_id = ? AND state IN {OPEN_SQL}", (party_id,)).rowcount if body.on else 0
-        audit.append(con, user.user_id, "credit.kill_switch", party_id, {"on": body.on, "reason": body.reason, "held": held})
-    return {"party_id": party_id, "kill_switch": body.on, "held": held}
+        held = kept = 0
+        if body.on:
+            held = con.execute(f"UPDATE recommendation_log SET state = 'suppressed', decision_reason = 'kill_switch' "
+                               f"WHERE party_id = ? AND ({UNTOUCHED_SQL})", (party_id,)).rowcount
+            kept = con.execute(f"SELECT COUNT(*) FROM recommendation_log WHERE party_id = ? AND arm = 'treatment' "
+                               f"AND state IN {OPEN_SQL}", (party_id,)).fetchone()[0]
+        audit.append(con, user.user_id, "credit.kill_switch", party_id,
+                     {"on": body.on, "reason": body.reason, "held": held, "kept": kept})
+    return {"party_id": party_id, "kill_switch": body.on, "held": held, "kept": kept}
 
 
 # ================================================================ routes: partners
