@@ -226,7 +226,7 @@ export default function EvidencePage() {
   const q = useQuery({ queryKey: ['eval'], queryFn: ({ signal }) => api<Eval>('/eval', { signal }), staleTime: 5 * 60_000 })
   const settings = useSettings()
   const bc = useBusinessCase()
-  const w = settings.data?.value_weight
+  const w = settings.data?.value_weight ?? undefined
 
   return (
     <div className="flex flex-col gap-5">

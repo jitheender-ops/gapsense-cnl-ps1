@@ -36,10 +36,10 @@ function Authed() {
   return <AppShell me={me.data} />
 }
 
-function RoleGate({ path, children }: { path: string; children: ReactNode }) {
+function RoleGate({ path, roles, children }: { path: string; roles?: Role[]; children: ReactNode }) {
   const me = useMe().data
   if (!me) return null
-  if (!rolesFor(path).includes(me.role)) return <Navigate to={homeFor(me.role)} replace />
+  if (!(roles ?? rolesFor(path)).includes(me.role)) return <Navigate to={homeFor(me.role)} replace />
   return <Page>{children}</Page>
 }
 
@@ -72,7 +72,8 @@ const router = createBrowserRouter([
         element: <Outlet />,
         children: [
           { index: true, element: <RoleGate path="/accounts"><Accounts /></RoleGate> },
-          { path: ':partyId', element: <RoleGate path="/accounts"><Account /></RoleGate> },
+          // A Solution Lead has no account list but opens the 360 from a card
+          { path: ':partyId', element: <RoleGate path="/accounts" roles={['seller', 'solution_lead', 'sales_head', 'finance']}><Account /></RoleGate> },
         ],
       },
       { path: '*', element: <Home /> },

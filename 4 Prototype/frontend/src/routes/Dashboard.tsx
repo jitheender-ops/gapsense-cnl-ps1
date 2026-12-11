@@ -28,7 +28,8 @@ import { SettingsSheet } from '@/components/SettingsSheet'
 import { SlaChevrons } from '@/components/Signature'
 import { BlockSkeleton, EmptyState, ErrorState, PageHeader, Section } from '@/components/States'
 import { api } from '@/lib/api'
-import { addBusinessDays, formatDate, formatINRShort, formatInt, formatPct, humanize, toISODate } from '@/lib/format'
+import { addBusinessDays, formatDate, formatINRShort, formatInt, formatPct, humanize, parseDate, toISODate } from '@/lib/format'
+import { useToday } from '@/lib/queries'
 import type { Dashboard as DashboardData, ProvKind } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +60,7 @@ function useAction(path: string, done: (data: unknown) => string) {
     mutationFn: (body?: unknown) => api<unknown>(path, { method: 'POST', body: body ?? {} }),
     onSuccess: (data) => {
       toast.success(done(data))
+      qc.invalidateQueries({ queryKey: ['clock'] })
       qc.invalidateQueries({ queryKey: ['dashboard'] })
       qc.invalidateQueries({ queryKey: ['digest'] })
       qc.invalidateQueries({ queryKey: ['account'] })
@@ -77,10 +79,18 @@ const summary = (data: unknown) =>
 
 function TickDialog() {
   const [open, setOpen] = useState(false)
-  const [asOf, setAsOf] = useState(() => toISODate(addBusinessDays(new Date(), 7)))
+  const today = useToday()
+  const after = (n: number) => toISODate(addBusinessDays(parseDate(today), n))
+  const [asOf, setAsOf] = useState('')
   const tick = useAction('/sla/tick', (d) => `Clock advanced to ${formatDate(asOf)}. ${summary(d)}`.trim())
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (o) setAsOf(after(7))
+        setOpen(o)
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="outline">
           <Clock aria-hidden /> Advance time
@@ -101,13 +111,14 @@ function TickDialog() {
             tick.mutate({ as_of: asOf }, { onSuccess: () => setOpen(false) })
           }}
         >
+          <p className="text-sm text-muted-foreground">Demo clock today: {formatDate(today)}</p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="as-of">Run escalations up to</Label>
-            <Input id="as-of" type="date" required value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <Input id="as-of" type="date" required min={today} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </div>
           <div className="flex flex-wrap gap-2">
             {[1, 3, 7].map((n) => (
-              <Button key={n} type="button" variant="secondary" size="sm" onClick={() => setAsOf(toISODate(addBusinessDays(new Date(), n)))}>
+              <Button key={n} type="button" variant="secondary" size="sm" onClick={() => setAsOf(after(n))}>
                 +{n} business day{n > 1 ? 's' : ''}
               </Button>
             ))}

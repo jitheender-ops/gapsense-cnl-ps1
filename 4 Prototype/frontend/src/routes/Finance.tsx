@@ -171,8 +171,8 @@ function AuditCheck() {
     mutationFn: () => api<Record<string, unknown>>('/audit/verify'),
     onSuccess: (d) => {
       const ok = d.ok ?? d.valid ?? d.intact
-      if (ok === false) toast.error(`Audit chain broken${d.first_bad ? ` at entry ${String(d.first_bad)}` : ''}.`)
-      else toast.success(`Audit chain intact${typeof d.entries === 'number' ? `: ${d.entries} entries` : ''}.`)
+      if (ok === false) toast.error(`Audit chain broken${d.first_bad_id != null ? ` at entry ${String(d.first_bad_id)}` : ''}.`)
+      else toast.success(`Audit chain intact${typeof d.rows === 'number' ? `: ${d.rows.toLocaleString('en-IN')} entries checked` : ''}.`)
     },
     onError: (err) => toast.error(err.message),
   })

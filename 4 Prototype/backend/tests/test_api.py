@@ -329,6 +329,8 @@ def test_decision_flow(as_):
         assert r.status_code == 200 and r.json()["state"] == state
     r = s.post("/api/recs/R-PROP/decision", json={"decision": "not_now", "reason": "budget frozen"})
     assert r.json()["state"] == "rejected"
+    r = s.post("/api/recs/R-PROP/decision", json={"decision": "won"})
+    assert r.status_code == 422 and r.json()["detail"] == "Cannot mark as won a card that is rejected"
     r = s.post("/api/recs/R-GAP/decision", json={"decision": "need_lead"})
     assert r.json()["owner_user"] == "sl.surveillance"
     assert s.post("/api/recs/R-GAP/decision", json={"decision": "accept"}).status_code == 404   # now the lead's card
@@ -345,6 +347,9 @@ def test_clock_advance_and_tick_reassign_at_t7(app, world, as_):
     r = head.post("/api/sla/tick", json={"as_of": "2026-12-17"})                 # T+7
     assert r.json()["sla.t7_reassign"] >= 1
     assert head.get("/api/clock").json() == {"as_of": "2026-12-17"}
+    back = head.post("/api/sla/tick", json={"as_of": "2026-12-16"})              # escalations cannot be undone
+    assert back.status_code == 422 and "only moves forward" in back.json()["detail"]
+    assert head.post("/api/sla/tick", json={"as_of": "2026-12-17"}).status_code == 200   # same day is a no-op
     dash = head.get("/api/dashboard").json()
     gap = next(c for c in dash["escalations"] if c["rec_id"] == "R-GAP")
     assert gap["owner_user"] == "sl.surveillance" and gap["sla_stage"] == "T+7"
@@ -396,6 +401,18 @@ def test_account_search(as_):
     assert as_("fin").get("/api/accounts?q=%25").json()["total"] == 0                  # LIKE wildcards are literal
     assert as_("fin").get("/api/accounts?q=ramesh").json()["items"][0]["legal_name"].startswith("Proprietor ")
 
+
+
+def test_account_search_takes_free_form_queries(as_):
+    """Words in any order or joined by punctuation, GSTIN with spaces, initials, and typos all find the account."""
+    fin = as_("fin")
+    for q in ("secure sai", "sai-secure", "Sai  Secure", "S.A.I", "Sia Secure", "Sai Secure Sytems",
+              " ".join([SAI_GSTIN[:2], SAI_GSTIN[2:7], SAI_GSTIN[7:12]]).lower()):
+        r = fin.get("/api/accounts", params={"q": q})
+        assert r.status_code == 200 and SAI in [h["party_id"] for h in r.json()["items"]], q
+    for q in ("xyz corp", "'; DROP TABLE party --", "%", "\u0939\u093f"):
+        assert fin.get("/api/accounts", params={"q": q}).json()["total"] == 0, q
+    assert as_("a.khan").get("/api/accounts", params={"q": "Sia Secure"}).json()["total"] == 0   # typo match keeps scope
 
 def test_pagination_is_clamped(as_):
     fin = as_("fin")
@@ -459,6 +476,34 @@ def test_bom_and_registration(as_):
     ren = sai.get("/api/partner/renewals").json()
     assert [x["sub_id"] for x in ren["items"]] == ["SUB-1"] and ren["items"][0]["days_to_expiry"] == 38
 
+
+
+def test_registration_rejects_double_submit_and_explains_a_gstin_typo(as_):
+    sai = as_("sai")
+    assert sai.post("/api/projects", json=PROJECT_BODY).status_code == 201
+    again = sai.post("/api/projects", json={**PROJECT_BODY, "customer_tax_id": gstin(ENT).lower()})
+    assert again.status_code == 409 and "already registered" in again.json()["detail"]
+    other_site = {**PROJECT_BODY, "site_desc": "office, 2 floors, 12 cameras"}                   # same customer, new site
+    assert sai.post("/api/projects", json=other_site).status_code == 201
+    good = gstin("AABCT1234Q")
+    typo = good[:14] + ("A" if good[14] != "A" else "B")
+    r = sai.post("/api/projects", json={**PROJECT_BODY, "customer_tax_id": typo})
+    assert r.status_code == 400 and r.json()["detail"].endswith(f"should end in {good[14]}. Check for a typo.")
+
+
+def test_bom_reads_free_form_site_text(as_):
+    sai = as_("sai")
+    for text, want in [("factory with forty five cameras", {"cameras": 45}),
+                       ("one hundred and twenty cameras over three floors", {"cameras": 120, "floors": 3}),
+                       ("ofice 3 flors 40 camras", {"cameras": 40, "floors": 3}),
+                       ("need 25 cctv, 1 mahina recording", {"cameras": 25, "retention_days": 30}),
+                       ("government hospital, 60 cameras, 90 days", {"cameras": 60, "retention_days": 90}),
+                       ("30 cameras, 1 year retention", {"retention_days": 365})]:
+        r = sai.post("/api/bom", json={"site_desc": text})
+        assert r.status_code == 200, text
+        assert {k: r.json()["site"][k] for k in want} == want, text
+    r = sai.post("/api/bom", json={"site_desc": "office 12.5 cameras"})
+    assert r.status_code == 422 and "whole number" in r.json()["detail"]
 
 def test_body_size_limit(as_):
     r = as_("sai").post("/api/bom", json={"site_desc": "x" * 70_000})
@@ -568,5 +613,25 @@ def test_matrix_covers_every_route():
     for router in (api.api, api.bc):
         for route in router.routes:
             for method in route.methods:
-                assert (method, route.path) in covered or route.path in ("/api/login", "/api/logout", "/api/health"), \
+                assert (method, route.path) in covered or route.path in ("/api/login", "/api/logout", "/api/health", "/api/demo-login"), \
                     (method, route.path)
+
+
+# ---------------------------------------------------------------- one-click demo sign-in (local demo build only)
+
+def test_demo_login_signs_in_without_password(app, monkeypatch):
+    monkeypatch.setattr(auth, "DEMO_LOGIN", True)
+    c = TestClient(app, base_url=HTTPS)
+    users = c.get("/api/demo-login").json()
+    assert users["enabled"] and any(u["user_id"] == "s.rao" for u in users["users"])
+    r = c.post("/api/demo-login", json={"user_id": "s.rao"})
+    assert r.status_code == 200 and r.json()["role"] == "seller" and r.json()["csrf_token"]
+    assert c.get("/api/me").json()["user_id"] == "s.rao"
+    assert c.post("/api/demo-login", json={"user_id": "nobody"}).status_code == 404
+
+
+def test_demo_login_is_off_outside_the_demo_build(app, monkeypatch):
+    monkeypatch.setattr(auth, "DEMO_LOGIN", False)
+    c = TestClient(app, base_url=HTTPS)
+    assert c.get("/api/demo-login").json() == {"enabled": False, "users": []}
+    assert c.post("/api/demo-login", json={"user_id": "s.rao"}).status_code == 404
