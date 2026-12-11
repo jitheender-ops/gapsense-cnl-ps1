@@ -1,0 +1,19 @@
+# OS / editors
+.DS_Store
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+# Node / builds
+node_modules/
+dist/
+# Generated data: synthetic DB (password hashes), demo passwords, sealed truth, ERP mock, UCI dataset
+4 Prototype/backend/data/
+# Deck render previews (rebuilt by render.sh)
+5 Final presentation/work/render/
+5 Final presentation/work/render_backup/
+5 Final presentation/work/thumbs*/
+.env
+*.local

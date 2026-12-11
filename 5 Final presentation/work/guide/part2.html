@@ -1,0 +1,435 @@
+<section>
+<h2>Step 3 — Rank: profit per day of cash tied up</h2>
+
+<div class="plain"><b>In plain words:</b> CNL is a distributor. Its margins are thin and its real constraint is cash: every rupee of goods sold on credit is a rupee CNL has to finance until the partner pays. So GapSense does not rank opportunities by how big they are, or even by how much profit they make. It asks: <i>for every day CNL's cash is locked up in this deal, how much profit do we expect to earn?</i> A small, high-margin, fast-paying deal can beat a big, thin-margin, slow-paying one. That is the single number shown on every card: "₹X profit per day of cash".</div>
+
+<h3>The formula, exactly as coded (<code>rank.priority</code>)</h3>
+<pre class="formula">funding cost  = value × credit_days ÷ 365 × cost_of_funds          (cost_of_funds = 9%)
+expected      = probability × (gross profit − funding cost)
+priority      = expected ÷ max(credit_days, 7)                     [₹ per day]
+annualised ROC = expected ÷ (value × max(credit_days, 7) ÷ 365)     [return on the capital tied up]
+then:  priority × engine weight (1.0 for all three engines)
+       × 1.2 if any line of the card is ageing stock (> 120 days) that fits a solution template</pre>
+<ul>
+<li><b>value</b> = what CNL bills (net of GST), at the partner price for the account's segment.</li>
+<li><b>probability (p)</b> = the engine's estimate that the account buys (cross-sell model score, solution-gap peer attach rate, or renewal rate).</li>
+<li><b>credit_days</b> = how long the cash is out. Floor of 7 days (<code>min_days</code>) in the divisor only, so prepaid / licence lines never divide by almost zero.</li>
+<li><b>cost_of_funds 9%</b> <span class="tag asm">ASSUMPTION</span>: the code comment says "management cites 8–9% on vendor financing"; GapSense takes the top of that range.</li>
+<li>Probability multiplies <i>(GP − funding)</i>, not just GP: CNL's cash is only tied up if the deal actually happens, so an unlikely deal cannot create a likely loss.</li>
+</ul>
+
+<h3>Why ₹ per day, not ₹ of profit</h3>
+<p>Distribution is a working-capital business. On a box with 2% margin sold on 65-day terms, CNL's own cost of financing the sale for those 65 days eats most of the margin (worked example 2 below). Dividing by days answers the question a CFO asks: "what does this deal earn per day of the cash it ties up?" The research note (<code>renewals_ranking_routing.md</code>) found no academic paper ranking sales opportunities by return on capital, but distribution practice ranks customers on gross margin minus cost-to-serve with days-to-pay as an explicit input; GapSense follows that practice. The same note warned that "GP ÷ days" alone double-counts time, which is why the annualised return on capital is computed alongside and used for the exposure-cap budget (see Safety checks).</p>
+
+<h3>Gross profit: the ledger definition (fixed 11 Dec)</h3>
+<pre class="formula">gross profit = billed value (partner price for the account's segment)
+             − qty × list price × (1 − margin%)          ← CNL's unit cost
+             + billed value × OEM scheme rebate %        ← scheme income counted in GP</pre>
+<p>Partner price = list price × (1 − segment discount), with segment discounts long-tail 0%, mid 2%, key 4% <span class="tag asm">ASSUMPTION</span>, and the discount can never push the price below CNL's discount floor. Before 11 Dec the code took GP as value × margin%, which overstated mid-segment cards by 24–48% (facts.md, bug-fix section). Long-tail accounts like Sai Secure are unchanged because their partner price equals list price. OEM scheme income is <i>part of gross profit</i>, not a safety check — never call it a check.</p>
+
+<h3>Credit days: what partners actually do</h3>
+<p><code>engines.party_terms</code>: for each account, the <b>value-weighted average days-to-pay over the last 180 days</b> (paid date − invoice date, weighted by invoice value); if the account paid nothing in that window, the <b>average nominal credit days</b> on its invoices. A partner on "30-day terms" who really pays in 45 is costed at 45.</p>
+<div class="example"><b>Worked example (Sai Secure, computed from the DB):</b> P000001 has 7 paid invoice lines between 11 Jun and 8 Dec 2026; their value-weighted days-to-pay is exactly 27.0 → credit_days = 27 <span class="tag syn">SYNTHETIC</span>. Its nominal terms average 30 days. So Sai is costed at 27 days, not 30.</div>
+
+<h3>The two headline examples, step by step (at probability 1)</h3>
+<div class="example"><b>Worked example 1 — ₹1 lakh Honeywell cabling, 28% margin, 30-day terms:</b>
+<ol>
+<li>Gross profit = 1,00,000 × 28% = ₹28,000</li>
+<li>Funding = 1,00,000 × 30 ÷ 365 × 9% = ₹739.73</li>
+<li>Net = 28,000 − 739.73 = ₹27,260.27</li>
+<li>Priority = 27,260.27 ÷ max(30, 7) = 27,260.27 ÷ 30 = <b>₹908.68 ≈ ₹909 per day</b> <span class="tag asm">ASSUMPTION</span> (illustrative inputs)</li>
+<li>Annualised ROC = 27,260.27 ÷ (1,00,000 × 30 ÷ 365 = 8,219.18) = 3.317 → about 332% a year.</li>
+</ol></div>
+<div class="example"><b>Worked example 2 — ₹5 lakh enterprise box, 2% margin, 65-day terms:</b>
+<ol>
+<li>Gross profit = 5,00,000 × 2% = ₹10,000</li>
+<li>Funding = 5,00,000 × 65 ÷ 365 × 9% = ₹8,013.70</li>
+<li>Net = 10,000 − 8,013.70 = ₹1,986.30 (80% of the margin goes on financing)</li>
+<li>Priority = 1,986.30 ÷ 65 = <b>₹30.56 ≈ ₹31 per day</b> <span class="tag asm">ASSUMPTION</span></li>
+<li>Annualised ROC = 1,986.30 ÷ (5,00,000 × 65 ÷ 365 = 89,041.10) = 2.23% a year, after the money has been paid for.</li>
+</ol>
+The deal that is five times bigger ranks about 30 times lower (909 ÷ 31 ≈ 29).</div>
+
+<h3>The Andheri card, reproduced exactly from the database</h3>
+<p>Row <code>Rf9f071ab0f66d59c</code> in <code>recommendation_log</code> (party P000001 Sai Secure Systems Pvt Ltd, project PRJ-000001 "Andheri office", engine solution_gap, category "cabling + amc") <span class="tag syn">SYNTHETIC</span>:</p>
+<table><thead><tr><th>Field</th><th>Stored value</th></tr></thead><tbody>
+<tr><td>est_value</td><td>₹1,88,200</td></tr>
+<tr><td>est_gp</td><td>₹40,460</td></tr>
+<tr><td>probability</td><td>0.6002736</td></tr>
+<tr><td>credit_days</td><td>27</td></tr>
+<tr><td>priority</td><td>1,045.998 (shown ₹1,046/day)</td></tr>
+<tr><td>flags / contributors</td><td>ageing_stock · cross_sell, solution_gap</td></tr>
+<tr><td>owner / Solution Lead / state</td><td>s.rao · sl.surveillance · created 8 Dec 2026, due 9 Dec</td></tr>
+<tr><td>propensity (logged)</td><td>0.92 (greedy lead of 5 candidates: 0.9 + 0.1 ÷ 5)</td></tr>
+</tbody></table>
+<div class="example"><b>Worked example — Andheri ₹1,046/day:</b>
+<ol>
+<li>Funding = 1,88,200 × 27 ÷ 365 × 9% = 1,88,200 × 0.073973 × 0.09 = <b>₹1,252.95</b></li>
+<li>GP − funding = 40,460 − 1,252.95 = ₹39,207.05</li>
+<li>× p 0.6002736 = expected profit <b>₹23,534.96</b></li>
+<li>÷ max(27, 7) = 27 → ₹871.67 per day</li>
+<li>× 1.2 ageing-stock boost → <b>₹1,046.00 per day</b> (stored 1,045.998)</li>
+<li>Annualised ROC = 23,534.96 ÷ (1,88,200 × 27 ÷ 365 = 13,921.64) = 1.69 → about 169% a year.</li>
+</ol></div>
+<h4>Where ₹1,88,200, ₹40,460 and p = 0.60 come from (rebuilt line by line, read-only)</h4>
+<table><thead><tr><th>Slot</th><th>SKU</th><th>Qty</th><th>Value ₹</th><th>GP ₹</th><th>p</th></tr></thead><tbody>
+<tr><td>cabling</td><td>HON-C6U305 Honeywell Cat6 cable, 305 m box (list ₹11,800, 28%, scheme 2%)</td><td>6</td><td>70,800</td><td>21,240</td><td>0.7204</td></tr>
+<tr><td>cabling</td><td>HON-RJ6P100 RJ45 connectors ×100 (28%, scheme 2%)</td><td>1</td><td>2,400</td><td>720</td><td>0.7204</td></tr>
+<tr><td>cabling</td><td>GEN-RACK-9U (Generic, 10%)</td><td>3</td><td>18,000</td><td>1,800</td><td>0.7204</td></tr>
+<tr><td>cabling</td><td>GEN-CND25-100 PVC conduit (Generic, 10%)</td><td>18</td><td>27,000</td><td>2,700</td><td>0.7204</td></tr>
+<tr><td>amc</td><td>AMC-CCTV-COMP-12, per ₹1 lakh of hardware (20%)</td><td>7</td><td>70,000</td><td>14,000</td><td>0.3732</td></tr>
+<tr><td colspan="3"><b>Card total</b></td><td><b>1,88,200</b></td><td><b>40,460</b></td><td>0.6003</td></tr>
+</tbody></table>
+<p>Example of the ledger GP on the cable line: 70,800 − 6 × 11,800 × 0.72 (= 50,976) + 70,800 × 2% (= 1,416) = ₹21,240. The card's p is not an average of line p's: <code>routing._combine</code> sets p = Σ(p × GP) ÷ ΣGP = (0.7204 × 26,460 + 0.3732 × 14,000) ÷ 40,460 = 0.6003, so p × GP on the card equals the sum over lines; credit days are the value-weighted average (all lines 27). The per-line p is the "peer attach rate": the smoothed share of surveillance projects that own that slot. The monitoring slot (Zicom, proposed) is a separate card because it is its own subscription contract (₹60,000, ₹84/day).</p>
+<div class="trap"><b>Careful:</b> the ×1.2 ageing boost on Andheri comes from <i>one</i> small line: the RJ45 connector pack (₹2,400) has been in stock 238 days. The big cable line itself is 106 days old (below 120). Flags of merged lines are combined, so the whole card is boosted. Without the boost it would be ₹872/day. If asked, say exactly this: "the boost is applied to the card when any line clears ageing stock; it is a tunable setting (1.2, 120 days) in Ranking settings".</div>
+<div class="trap"><b>Careful:</b> the Andheri card is <b>2nd</b> of <b>549</b> open cards in seller s.rao's list (not 4th, not 5th, not "of 449"). The 1st is a Kaspersky renewal for Verma Communications at ₹2,107/day; slot 3 is a pinned exploration card.</div>
+
+<h3>Cards that lose money are never shown</h3>
+<p>After scoring, <code>run_all</code> drops any card whose gross profit ≤ funding cost ("loses money even if it closes") with reason code <code>below_cost_of_cash</code>. In the treatment arm that held <b>3</b> cards <span class="tag syn">SYNTHETIC</span>.</p>
+
+<h3>Engine weights and settings (Sales Head can change them live)</h3>
+<table><thead><tr><th>Setting</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>cost_of_funds</td><td>9%</td><td>funding charge</td></tr>
+<tr><td>min_days</td><td>7</td><td>divisor floor</td></tr>
+<tr><td>weights</td><td>cross_sell 1.0 · solution_gap 1.0 · renewal 1.0</td><td>no engine favoured by default</td></tr>
+<tr><td>ageing_boost / ageing_days</td><td>1.2 / 120</td><td>clears old stock that fits a template</td></tr>
+<tr><td>exploration / explore_top</td><td>10% / 20</td><td>ε and M</td></tr>
+<tr><td>overdue_suppress / warn days</td><td>30 / 15</td><td>credit checks</td></tr>
+<tr><td>cross_sell_k / rephrase_top</td><td>3 / 20</td><td>cross-sell cards per account; LLM rephrase only for top 20</td></tr>
+</tbody></table>
+<p>Changes go through <code>PUT /api/settings</code> (Sales Head only), are validated (warn days cannot exceed suppress days) and are written to the audit log. They live in process memory and reset on restart (a marked simplification).</p>
+
+<h3>10% exploration: why the system sometimes shows a lower-ranked card</h3>
+<div class="plain"><b>In plain words:</b> if GapSense only ever shows its current favourite, it never learns whether its second or tenth idea was better. So for 10% of accounts it picks the lead card at random from that account's top 20, and writes down the exact odds it used. Later, those logged odds let CNL measure fairly what really works.</div>
+<pre class="formula">for each account: top = its 20 highest-priority cards (after safety checks)
+draw = random() &lt; 0.10                       (seeded, Random(42))
+lead = random index in top if draw else 0
+propensity logged per candidate: (1 − ε)·[i = 0] + ε ÷ |top|
+   greedy card: 0.9 + 0.1/|top|     every other card: 0.1/|top|  (min 0.005 → max IPS weight 200)</pre>
+<p>Why log propensities: with them, an offline estimate of "what if we had used policy B" is possible by inverse propensity scoring (IPS) or doubly-robust estimation. Bounding draws to the top 20 bounds the largest importance weight at M ÷ ε = 20 ÷ 0.1 = 200, which keeps those estimates stable (research note cites arXiv 1811.01926 and Bietti &amp; Agarwal).</p>
+<p><b>Pinned slots:</b> an exploration card is by definition not top by priority, so sorting would bury it. The digest (<code>api._digest_rows</code>) gives the n-th exploration card the sort key 10n − 7.5, so it lands at positions <b>3, 13, 23 …</b> — one slot in ten, matching ε = 10%. On s.rao's Today screen, slot 3 is "Deccan Hospitals … ₹15/day … [exploration slot]".</p>
+<div class="example"><b>Worked example (computed from the DB):</b> 102 shown cards carry the exploration flag, across the 2,171 treatment accounts that have open cards <span class="tag syn">SYNTHETIC</span>. That is 4.7% (102 of 2,171), fewer than 10%, because a "draw" can land on the top card itself (probability 1/|top|) and an account with one card cannot explore.</div>
+
+<div class="say"><b>Say to the judges:</b> "We rank by profit per day of CNL's cash, because cash, not ideas, is the constraint in distribution. ₹1 lakh of Honeywell cabling at 28% earns ₹909 a day; a ₹5 lakh box at 2% on 65 days earns ₹31. On the demo account, the Andheri card is 60% likely, ₹40,460 of gross profit, 27 days of Sai's real payment behaviour: ₹1,046 a day."</div>
+
+<div class="qa"><p class="q">Q: Why 9%? CNL's cost of funds may differ.</p><p class="a">A: Management cites 8–9% on vendor financing; we take 9% as a conservative default. It is a slider in Ranking settings; changing it re-ranks on the next engine run and is audit-logged.</p></div>
+<div class="qa"><p class="q">Q: Where does the probability come from?</p><p class="a">A: From the engine: cross-sell model score, the share of peer sites that own a missing component (Andheri cabling lines 72%, AMC 37%), or the renewal rate. These are propensities, not proven uplift; uplift is measured by the pilot's holdout.</p></div>
+<div class="qa"><p class="q">Q: Doesn't dividing by days double-count time, since funding already charges for it?</p><p class="a">A: Our research flagged exactly that; that is why we also compute annualised return on capital and use it to allocate the credit budget. ₹/day is the seller-facing number; both rank long, thin deals low.</p></div>
+<div class="qa"><p class="q">Q: Why does a seller sometimes see a ₹15/day card in slot 3?</p><p class="a">A: That is the 10% exploration slot, labelled "[exploration slot]". It is how the system learns; its odds are logged so later measurement is unbiased.</p></div>
+<div class="qa"><p class="q">Q: Could a card lose money?</p><p class="a">A: Not one we show: any card whose gross profit does not cover its funding cost is held as "below cost of cash" (3 in the synthetic run).</p></div>
+</section>
+
+<section>
+<h2>Safety checks (guardrails)</h2>
+
+<div class="plain"><b>In plain words:</b> before any card reaches a seller, GapSense asks the questions a careful finance or channel manager would ask. Does this account already owe us too much? Is it over its credit limit? Do we have the stock? Is this partner allowed to sell this brand in its state? Is the camera legally sellable? Would we be pushing a rival brand at someone who already buys an equivalent we stock? Does the account's unused credit limit actually have room for this? If any answer is wrong, the card is <b>held</b>, not deleted: it is logged with a reason code, so Finance and the Sales Head can see why it was held and how many.</div>
+
+<h3>The exact order (<code>rank._check</code>) — first failure wins</h3>
+<table><thead><tr><th>#</th><th>Reason code</th><th>Exact rule in code</th><th>Held (treatment arm) <span class="tag syn">SYNTHETIC</span></th></tr></thead><tbody>
+<tr><td>1</td><td><code>kill_switch</code></td><td>Finance has switched the account off (<code>credit.kill_switch = 1</code>). Turning it on also holds the account's open cards immediately, not at the next run.</td><td>0</td></tr>
+<tr><td>2</td><td><code>collect_first</code></td><td><code>overdue_days &gt; 30</code>. Text: "Held: collect first, N days overdue." Between 16 and 30 days overdue the card is <i>shown</i> with an <code>overdue_warning</code> flag only.</td><td>604</td></tr>
+<tr><td>3</td><td><code>over_limit</code></td><td>open receivables (<code>utilised</code>) &gt; credit limit. Own text: "Held: over credit limit by ₹X." (fixed 11 Dec; before, it was lumped into collect first)</td><td>56</td></tr>
+<tr><td>4</td><td><code>discount_floor</code></td><td>product margin % below its discount floor (floor = 60% of margin in the catalogue)</td><td>0</td></tr>
+<tr><td>5</td><td><code>out_of_stock</code></td><td>no stock on hand <i>and</i> nothing inbound (subscriptions/services are always "in stock"). If some stock but less than the card's quantity: shown with an <code>awaiting_inbound</code> flag. If stock is &gt; 120 days old and fits a template: <code>ageing_stock</code> flag (the ×1.2 boost).</td><td>0</td></tr>
+<tr><td>6</td><td><code>not_authorised</code></td><td>a partner must hold the brand for one of its GST-registration states (or a national "*" authorisation). Enterprises buy direct (no check). Placeholder brands — "Generic (to validate)", "Zicom (proposed)", "CNL service" — are unrestricted.</td><td>35</td></tr>
+<tr><td>7</td><td><code>stqc_required</code></td><td>any IP camera SKU that is not STQC-certified is held, on every site, not only government sites.</td><td>0</td></tr>
+<tr><td>8</td><td><code>competing_brand</code></td><td>the account already buys brand(s) X in this category, the card offers a different brand, <b>and</b> one of X's SKUs is the same model (same spec code after the brand prefix), in stock, authorised for this partner and, if a camera, certified. Placeholder brands are never held. (fixed 11 Dec)</td><td>1</td></tr>
+<tr><td>9</td><td><code>exposure_cap</code></td><td>second pass after the checks above: the unused credit limit as a budget (below).</td><td>2,357</td></tr>
+<tr><td>10</td><td><code>below_cost_of_cash</code></td><td>after merge and scoring: gross profit ≤ funding cost.</td><td>3</td></tr>
+<tr><td colspan="3"><b>Total held in the treatment arm</b></td><td><b>3,056</b></td></tr>
+</tbody></table>
+<p>Source of counts: facts.md bug-fix section, matching <code>recommendation_log</code> (state = suppressed, arm = treatment). The holdout arm's cards go through the same checks and are logged (760 holdout-arm held, computed from the DB: 558 + 173 + 20 + 8 + 1) but are never shown.</p>
+
+<svg width="680" height="300" viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  <text x="10" y="20" font-size="14" font-weight="bold" fill="#111">Safety-check funnel, treatment arm (synthetic run, 8 Dec 2026)</text>
+  <rect x="10" y="35" width="660" height="40" fill="#1f3a8a"/>
+  <text x="20" y="60" font-size="13" fill="#e8eefc">7,880 cards after the engines and merge (4,824 shown + 3,056 held)</text>
+  <rect x="45" y="85" width="590" height="40" fill="#e8eefc" stroke="#1f3a8a"/>
+  <text x="55" y="102" font-size="12" fill="#111">Checks 1–8 (kill switch → competing brand), first failure wins</text>
+  <text x="55" y="118" font-size="12" fill="#b45309">held 696: collect first 604 · over limit 56 · not authorised 35 · competing brand 1</text>
+  <rect x="85" y="135" width="510" height="40" fill="#e8eefc" stroke="#1f3a8a"/>
+  <text x="95" y="152" font-size="12" fill="#111">Exposure cap: unused limit, GST-inclusive, greedy by return on capital</text>
+  <text x="95" y="168" font-size="12" fill="#b45309">held 2,357 (others cut down in quantity, flag "exposure capped")</text>
+  <rect x="125" y="185" width="430" height="40" fill="#e8eefc" stroke="#1f3a8a"/>
+  <text x="135" y="202" font-size="12" fill="#111">Below cost of cash: gross profit ≤ funding cost</text>
+  <text x="135" y="218" font-size="12" fill="#b45309">held 3</text>
+  <rect x="165" y="235" width="350" height="40" fill="#f59e0b"/>
+  <text x="180" y="260" font-size="13" font-weight="bold" fill="#111">4,824 cards shown to sellers</text>
+  <text x="10" y="292" font-size="11" fill="#111">Every held card keeps its reason code in recommendation_log. 7,880 − 696 − 2,357 − 3 = 4,824.</text>
+</svg>
+
+<h3>Exposure cap: the unused credit limit is a budget</h3>
+<pre class="formula">room(account) = credit limit − utilised            (utilised = open receivables, GST-inclusive)
+sort ALL candidate lines by annualised return on capital, highest first
+for each line:  gross = value × 1.18                (card values are net of GST; limits are on gross receivables)
+   if gross &gt; room:  qty' = floor(room ÷ (gross ÷ qty))
+                     qty' &lt; 1 → hold "exposure_cap";  else cut qty, value, GP pro rata, flag "exposure_capped"
+   room = room − value' × 1.18
+a cross-sell line already folded into a project card uses no room of its own</pre>
+<p><b>Why greedy by return on capital:</b> the limit is a fixed pot of working capital. Allocating it to the lines that earn most per rupee of capital first is the classic greedy answer to a budget ("knapsack") problem, so one large long-shot deal cannot use up the limit ahead of likely, high-margin ones. The code marks the shortcut honestly: <code># ponytail: greedy, not an exact knapsack; fine at a handful of cards per party</code>. An exact optimiser is unnecessary at 3–10 cards per account.</p>
+<div class="example"><b>Worked example — Sai's PC cross-sell is 2 units (computed from the DB):</b> Sai's limit is ₹15,00,000, utilised ₹0. Lines with higher return on capital go first: Andheri cabling lines ₹1,18,200 + AMC ₹70,000 + monitoring ₹60,000 + Kaspersky renewal ₹39,000 + Instax cross-sell ₹59,995 = ₹3,47,195 net, ×1.18 = ₹4,09,690. Room left = 15,00,000 − 4,09,690 = ₹10,90,310. The model wanted 7 CAD workstations at ₹3,10,000 (gross ₹3,65,800 each). floor(10,90,310 ÷ 3,65,800) = floor(2.98) = <b>2</b>. The card shows 2 units, ₹6,20,000, with <code>capped_from_qty: 7</code>. Before the 11 Dec fix the cap ignored GST: floor(11,52,805 ÷ 3,10,000) = 3, which is why facts.md says "2 units (was 3)".</div>
+
+<h3>Real held texts from the database</h3>
+<ul>
+<li>"Held: over credit limit by ₹5,36,802."</li>
+<li>"Held: collect first, 194 days overdue."</li>
+<li>"Held (competing_brand): not shown until resolved." (an AOC display gap line on a government site)</li>
+</ul>
+<p>32 of 3,000 accounts are over their limit (limits are generated at ≥ 1.1 × open receivables) and 242 are more than 30 days overdue (computed from the <code>credit</code> table) <span class="tag syn">SYNTHETIC</span>.</p>
+
+<h3>STQC-certified cameras only</h3>
+<p>Source: MeitY's Essential Requirements for CCTV, tested and certified under STQC's IoT System Certification Scheme (procedure IoTSCS-P01, May 2024), plus BIS registration. From <b>1 April 2026</b>, no CCTV camera that does not conform may be sold. Facts.md wording to use: "every new CCTV camera sale must be STQC-certified"; the rule applies to internet-connected CCTV cameras. GapSense enforces it twice: <code>pick_sku</code> prefers certified cameras when choosing what to offer, and <code>_check</code> holds any uncertified camera. In the catalogue Matrix and Sparsh cameras are certified; Dahua cameras are not. Installed uncertified cameras are <i>not</i> ripped out: the renewals engine raises "quote STQC-certified cameras" cards only when a site expands, re-tenders or is a government site, and every such card says "Installed cameras stay in service". Those STQC cards: 2 shown, 1 holdout, 3 held by other checks (1 collect first, 2 exposure cap) — all government sites with legacy cameras installed before 1 Apr 2026.</p>
+<div class="trap"><b>Careful:</b> whether recorders (NVRs) need certification is <b>unconfirmed</b>; the rule names cameras. Do not say "all CCTV equipment". Also do not count the checks ("seven checks"): facts.md says say "safety checks" without a count, and OEM scheme income is not a check.</div>
+
+<div class="say"><b>Say to the judges:</b> "Nothing reaches a seller that Finance would block. Accounts more than 30 days overdue get 'collect first', over-limit accounts are held with the exact amount, uncertified cameras are never offered, and the unused credit limit is treated as a budget given first to the deals that return most per rupee. In the synthetic run that held 3,056 cards, each with its reason."</div>
+
+<div class="qa"><p class="q">Q: Why is the exposure cap the biggest hold (2,357)?</p><p class="a">A: The cross-sell engine proposes several categories per account and the cap is strict: the whole unused limit, GST-inclusive, shared across every card of that account. It is a conservative default; Finance would tune limits, and many capped cards are cut in quantity rather than held.</p></div>
+<div class="qa"><p class="q">Q: What happens 15–30 days overdue?</p><p class="a">A: The card is shown with an "overdue warning" flag; only above 30 days is it held as collect first. Both thresholds are settings.</p></div>
+<div class="qa"><p class="q">Q: Can Finance stop all selling to one account?</p><p class="a">A: Yes, the credit kill switch on the Finance screen. It needs a reason, holds the account's open cards at once and is written to the audit log.</p></div>
+<div class="qa"><p class="q">Q: Why zero held for discount floor and STQC?</p><p class="a">A: Because the earlier steps already respect them: the partner price can never go below the floor, and SKU choice prefers certified cameras. The checks are backstops if a bad price or SKU ever slips in.</p></div>
+<div class="qa"><p class="q">Q: Isn't the competing-brand rule anti-competitive?</p><p class="a">A: It only holds a card when the partner's usual brand has the same model in stock and sellable; then we offer that instead of switching them. Placeholder brands are never held.</p></div>
+</section>
+
+<section>
+<h2>Reason text and trust</h2>
+
+<div class="plain"><b>In plain words:</b> a seller will only act on a card if it says <i>why</i>, in words and numbers they can check. Every GapSense card has a "Why" sentence built by filling a fixed template with facts the system computed (number of cameras, components owned, peer percentages, profit, days). An AI model may optionally polish the wording, but its version is thrown away unless every single number in it matches a computed fact. If in doubt, the plain template is sent. So the text can never invent a number.</div>
+
+<h3>Templates in three languages, identical placeholders</h3>
+<p><code>rank.TEMPLATES</code> holds English, Hindi and Telugu versions of each card type: cross_sell, cross_sell_norule, gap, gap_site, renewal, renewal_grace, renewal_desk, warranty_amc, warranty_amc_ended, three STQC types, the held texts, a profit "tail" and the "[exploration slot]" marker. Each language uses exactly the same placeholders (<code>{cameras}</code>, <code>{owned_n}</code>, <code>{est_gp}</code>, <code>{priority}</code> …), so the number check holds by construction in every language. Money facts are printed with Indian grouping (<code>rank.inr</code>: 188200 → "1,88,200").</p>
+<div class="example"><b>Worked example — the real Andheri reason text stored in <code>recommendation_log</code></b> <span class="tag syn">SYNTHETIC</span>:<br/>
+"Add Honeywell cabling ×6 + CNL service AMC ×7 for Andheri office. Why: 40-camera site has 6 of 9 components; no cabling, AMC. Est. profit ₹40,460 on ₹1,88,200, 27-day terms: ₹1,046/day."<br/><br/>
+Template used: <code>gap</code> + <code>tail</code>: "Add {lines} for {site}. Why: {cameras}-camera site has {owned_n} of {slots_n} components; no {missing}." + " Est. profit ₹{est_gp} on ₹{est_value}, {credit_days}-day terms: ₹{priority}/day." Every number traces to a fact in <code>facts_json</code>: cameras 40, owned_n 6, slots_n 9, est_gp 40,460, est_value 1,88,200, credit_days 27, priority 1,046. The stored text is exactly the template, i.e. no AI rephrase was applied in this run.<br/><br/>
+Hindi rendering of the same facts (generated read-only from the same template): "Andheri office के लिए Honeywell cabling ×6 + CNL service AMC ×7 जोड़ें। कारण: 40-कैमरा साइट के पास 9 में से 6 घटक हैं; cabling, AMC नहीं है। अनुमानित लाभ ₹40,460 (₹1,88,200 पर), 27-दिन की शर्तें: ₹1,046/दिन।"</div>
+<div class="trap"><b>Careful:</b> Hindi and Telugu templates are <b>pending native-speaker review</b> (the API returns <code>review_status: "pending native-speaker review"</code> for hi/te and "source" for en). Product and component names stay in English inside Hindi/Telugu text. Say so before a judge notices.</div>
+
+<h3>The optional AI rephrase, and its guard</h3>
+<ul>
+<li>Only for <b>English</b>, only for the <b>top 20</b> cards of the run (<code>rephrase_top</code>), and only if an API key is configured. Model named in code: <code>LLM_MODEL = "claude-haiku-5-5"</code>; 10-second timeout, no retries, no tools; any failure returns the template.</li>
+<li>System instruction: rewrite in at most two short sentences, keep every number, amount and date exactly, add no numbers, names, links, claims or advice.</li>
+<li><b>Accepted only if all hold:</b> output not longer than twice the draft; each placeholder appears exactly once; no leftover braces; no URL or e-mail pattern; and <code>number_check</code> passes.</li>
+<li><b><code>number_check</code></b> extracts every number (Indian commas, decimals, "lakh/crore/k/million" units, spelled-out words like "forty", "a dozen") and every date in four formats, and requires each to match a fact exactly or by rounding to the precision shown; with a lakh/crore unit it must also be within 5% ("₹4.8 lakh" passes for 4,82,130; "₹1 crore" cannot pass for ₹51 lakh). Dates must match fact dates.</li>
+<li><b>Partner-entered text never reaches the model.</b> The site name (e.g. "Andheri office") is typed by partners in the BOM builder, so it is untrusted. The draft sent to the model carries it as the literal placeholder <code>{site}</code>; the real name is substituted only after the check. This closes the prompt-injection path, keeps end-customer names away from the AI provider, and stops a number typed by a partner from being "laundered" into the card as if computed (the check runs on trusted facts only, with the placeholder blanked).</li>
+</ul>
+<p>This follows OWASP LLM01:2025 guidance cited in the research: deterministic output validation and segregating untrusted content, since there is no fool-proof prompt-injection defence.</p>
+
+<div class="say"><b>Say to the judges:</b> "Every Why is built from structured facts, in English, Hindi or Telugu. If we let an AI polish the English, we check every number it writes against the facts; one mismatch and we send the template instead. Partner-typed text never goes to the model."</div>
+
+<div class="qa"><p class="q">Q: What if the LLM hallucinates a discount or a date?</p><p class="a">A: The number check rejects it, and the template is sent. Dates are checked too, and links or e-mails are rejected outright.</p></div>
+<div class="qa"><p class="q">Q: Is any customer data sent to an AI provider?</p><p class="a">A: Only the draft card text of the top 20 English cards, and only when a key is configured; partner-typed site and customer names are replaced by a placeholder before sending.</p></div>
+<div class="qa"><p class="q">Q: Are the Hindi and Telugu texts reviewed?</p><p class="a">A: Not yet: they are marked "pending native-speaker review" in the product itself. The numbers are identical by construction because the placeholders are identical.</p></div>
+<div class="qa"><p class="q">Q: Can a seller tell the system it is wrong?</p><p class="a">A: Yes: "Not now" requires a reason, and the flag button records a complaint on the card; both are audit-logged and are the feedback the pilot reviews.</p></div>
+</section>
+
+<section>
+<h2>Step 4 — Route: one owner, one deadline</h2>
+
+<div class="plain"><b>In plain words:</b> a recommendation nobody owns is a recommendation nobody acts on. GapSense gives every card exactly one owner (the account's seller), a reason and a business-day deadline. If the seller does nothing, the system reminds, then nudges with the branch head copied, then after 7 business days moves the card to the Solution Lead (or the branch sales head). When three divisions would each chase the same customer, their ideas are merged into one card with all of them credited. And 20% of accounts are deliberately left alone, chosen by a fixed random rule before any card exists, so the pilot can prove whether the cards actually change buying.</div>
+
+<h3>Merging division clashes (<code>routing.merge</code>)</h3>
+<ol>
+<li><b>One line per (account, project, SKU).</b> If two engines propose the same SKU, keep the one with the higher p × GP and credit the other engine as a contributor.</li>
+<li><b>Cross-sell folds into the project card.</b> If the cross-sell engine suggests a category the account already has on a project line, it disappears as a separate card and is credited on the project card (Andheri's contributors: "cross_sell, solution_gap").</li>
+<li><b>A project's gap lines become one opportunity</b> ("Honeywell cabling + AMC"), except a slot that is its own subscription contract (monitoring, endpoint security), which stays a separate card. AMC is merged in, because it is quoted with the hardware.</li>
+</ol>
+<p>The merged card's p = Σ(p × GP) ÷ ΣGP and credit days = value-weighted average, so expected profit and funding equal the sum over lines (worked in Step 3).</p>
+
+<h3>Owner and Solution Lead (<code>routing.assign</code>)</h3>
+<ul>
+<li>Owner = the account's owner (<code>party.owner_user</code>, e.g. s.rao for Sai). Renewals past the grace window go to the CNL desk (<code>cnl_desk</code>).</li>
+<li>Solution Lead = <code>sl.&lt;template&gt;</code> on project cards, if that user exists. In the demo world only <code>sl.surveillance</code> exists, so server-room and workstation project cards have no Solution Lead.</li>
+<li>Registered partner projects carry <code>protected_until</code>; the engines only offer the registrant.</li>
+</ul>
+
+<h3>Business-day calendar</h3>
+<p><code>numpy.busdaycalendar</code> with weekmask Monday–Friday and the Indian central-government holiday list for 2026 and 2027 in code (e.g. 26 Jan, 2 Oct, 25 Dec; 2027 lunar-calendar dates marked provisional in a code comment: "re-check against the DoPT office memorandum"). A card created on a weekend or holiday counts from the business day before.</p>
+<div class="example"><b>Worked example (computed with the code's own calendar):</b> cards created Tue 8 Dec 2026: T+1 = 9 Dec, T+2 = 10 Dec, T+3 = 11 Dec, T+7 = <b>17 Dec</b>, T+30 = <b>20 Jan 2027</b>. A card created Thu 24 Dec is due Mon 28 Dec: 25 Dec is a holiday and 26–27 Dec a weekend.</div>
+
+<h3>The SLA ladder</h3>
+<svg width="680" height="190" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  <text x="10" y="18" font-size="14" font-weight="bold" fill="#111">SLA ladder in business days (routing.tick, treatment arm only)</text>
+  <line x1="30" y1="70" x2="650" y2="70" stroke="#111" stroke-width="2"/>
+  <g font-size="12">
+    <circle cx="40" cy="70" r="16" fill="#1f3a8a"/><text x="28" y="75" fill="#e8eefc" font-weight="bold">T+0</text>
+    <text x="10" y="105" fill="#111">Created:</text><text x="10" y="120" fill="#111">owner, reason,</text><text x="10" y="135" fill="#111">due T+1</text>
+    <circle cx="150" cy="70" r="16" fill="#1f3a8a"/><text x="138" y="75" fill="#e8eefc" font-weight="bold">T+1</text>
+    <text x="118" y="105" fill="#111">Reminder;</text><text x="118" y="120" fill="#111">accept, or not</text><text x="118" y="135" fill="#111">now + reason</text>
+    <circle cx="260" cy="70" r="16" fill="#1f3a8a"/><text x="248" y="75" fill="#e8eefc" font-weight="bold">T+2</text>
+    <text x="228" y="105" fill="#111">First contact</text><text x="228" y="120" fill="#111">due (accepted</text><text x="228" y="135" fill="#111">cards)</text>
+    <circle cx="370" cy="70" r="16" fill="#f59e0b"/><text x="358" y="75" fill="#111" font-weight="bold">T+3</text>
+    <text x="338" y="105" fill="#111">Nudge, copied</text><text x="338" y="120" fill="#111">to branch head</text>
+    <circle cx="490" cy="70" r="16" fill="#b45309"/><text x="478" y="75" fill="#e8eefc" font-weight="bold">T+7</text>
+    <text x="448" y="105" fill="#111">Untouched card</text><text x="448" y="120" fill="#111">→ Solution Lead</text><text x="448" y="135" fill="#111">or sales head</text>
+    <circle cx="620" cy="70" r="18" fill="#b45309"/><text x="603" y="75" fill="#e8eefc" font-weight="bold">T+30</text>
+    <text x="570" y="105" fill="#111">No move in 30</text><text x="570" y="120" fill="#111">days → stale,</text><text x="570" y="135" fill="#111">weekly review</text>
+  </g>
+  <rect x="10" y="150" width="660" height="32" fill="#e8eefc" stroke="#1f3a8a"/>
+  <text x="18" y="171" font-size="12" fill="#111">Each reminder or nudge is sent once per card (checked against the audit log); every move is audited.</text>
+</svg>
+<table><thead><tr><th>Rule in <code>routing.tick</code></th><th>Effect</th></tr></thead><tbody>
+<tr><td>30+ business days since the last decision (or creation), any open state</td><td>state → stale (<code>sla.t30_stale</code>)</td></tr>
+<tr><td>still <code>created</code> and age ≥ 7</td><td>state → reassigned; owner → Solution Lead, else the account's branch sales head; due +1 business day (<code>sla.t7_reassign</code>)</td></tr>
+<tr><td><code>created</code>, age ≥ 3 / ≥ 1</td><td>nudge copied to branch head (<code>sla.t3_nudge</code>) / reminder (<code>sla.t1_reminder</code>)</td></tr>
+<tr><td><code>accepted</code>, 1 / 2 business days after accepting</td><td>"contact due" (<code>sla.t2_contact_due</code>) / nudge copied to branch head</td></tr>
+</tbody></table>
+<p><b>Idempotent:</b> before sending, <code>tick</code> reads which (card, action) pairs are already in the audit log; running the clock twice never sends a second nudge.</p>
+
+<h3>The decision state machine (<code>routing.DECISIONS</code>)</h3>
+<table><thead><tr><th>Decision (button)</th><th>Allowed from</th><th>Goes to</th><th>New deadline</th></tr></thead><tbody>
+<tr><td>accept</td><td>created, reassigned</td><td>accepted</td><td>+1 business day (contact)</td></tr>
+<tr><td>need_lead ("Need Solution Lead")</td><td>created, reassigned, accepted</td><td>reassigned (owner → Solution Lead or branch sales head)</td><td>+1 business day</td></tr>
+<tr><td>contacted</td><td>created, reassigned, accepted</td><td>contacted</td><td>+30 business days</td></tr>
+<tr><td>won</td><td>accepted, contacted</td><td>won</td><td>—</td></tr>
+<tr><td>not_now ("Not now + reason")</td><td>any open state</td><td>rejected — <b>a reason is mandatory</b> (trimmed to 500 characters)</td><td>—</td></tr>
+</tbody></table>
+<p>An illegal move (e.g. "won" on a fresh card) is refused with HTTP 422. Every decision is written to the audit log with from-state, to-state, owner and reason.</p>
+<div class="trap"><b>Careful:</b> at T+7 the card goes to the <b>Solution Lead or the branch sales head</b> (fixed 11 Dec: a "pool" with no person is only a last-resort fallback in code if no sales head exists at all). The dashboard's stage label was fixed on 11 Dec and now reads "Moved to Solution Lead or sales head", matching the backend. Say "Solution Lead or sales head".</div>
+
+<h3>Re-runs keep the clock</h3>
+<p>Card IDs are a SHA-256 of (account, project, engine, category, subscription, held-or-not), so a re-run updates the same row. On conflict, only rows still in a system state (created, suppressed, holdout) or previously withdrawn are refreshed; anything a person touched (accepted, contacted, won, rejected, reassigned) is never overwritten. A card that stays "created" keeps its original created and due dates, so re-running the engines does not reset SLA clocks. Rows in a system state that the new run no longer produces become <code>stale</code> with reason <code>withdrawn</code>; if they apply again later, they come back (fixed 11 Dec). A held line has a different ID from the shown card, so it can never overwrite it.</p>
+
+<h3>Registered partner projects: partner first</h3>
+<ul>
+<li>A partner designs a site, gets a BOM and registers it with the end customer's GSTIN or PAN and a future install date. Protection: <b>90 days</b> from registration (no activity reset in the prototype).</li>
+<li>Above <b>₹10 lakh</b> the registration is <code>pending_verification</code>: a Solution Lead verifies it.</li>
+<li><b>First come, first served</b> per end customer, matched on PAN (any GSTIN of the same company counts). Max 10 open registrations per partner.</li>
+<li><b>A rival cannot probe whether a deal is held:</b> a clashing registration is accepted with the same response as any other and silently recorded in <code>project_clash</code> for the Solution Lead; the earlier holder keeps protection and the later row protects nothing. Returning an error or different status would leak that a rival holds the customer. Any request for another partner's project returns <b>404</b> (and is audited as <code>authz.deny</code>).</li>
+<li>A registered design with nothing yet bought is not a "gap" card (fixed 11 Dec).</li>
+</ul>
+<div class="trap"><b>Careful:</b> the register form in the frozen frontend says "Leads on this site go to you first for 48–72 hours, then to another partner, then to CNL". That 48–72 h hand-over is a <b>design rule, not implemented</b>. It also says "Until about 11 Mar 2027" (computed by the browser from the real date); the server's record says registered until <b>8 Mar 2027</b> (registered 8 Dec + 90 days).</div>
+
+<h3>The 20% randomised holdout</h3>
+<p><code>routing.holdout_parties</code>: within each segment, sort accounts by SHA-256("gapsense-holdout-v1|" + account ID) and take the lowest 20% (rounded). Deterministic, salted (nobody can choose who is held out), assigned before any card is written, and stratified so each segment is represented.</p>
+<div class="example"><b>Worked example (computed):</b> key 69 × 20% = 13.8 → 14; mid 517 × 20% = 103.4 → 103; long tail 2,414 × 20% = 482.8 → 483; total <b>600 of 3,000</b> <span class="tag syn">SYNTHETIC</span>. Their cards are scored and logged (1,272 holdout cards) but never shown; the dashboard compares whether accounts in each arm bought the card's category afterwards.</div>
+
+<h3>The escalation demo (screens 18 and 10_after; synthetic, screenshot copy of the world)</h3>
+<p>Advancing the clock 7 business days with no seller action escalates <b>4,824</b> cards (dashboard "Escalated 4,824"; all 4,824 move from T+0 to the T+7 stage). The Surveillance Solution Lead then holds <b>382</b> open cards (her Today screen: "from 382 open", pipeline ₹33.38 lakh; the Andheri card appears 7th in her WhatsApp preview at ₹1,046/day · T+7). The other <b>4,442</b> cards have no Solution Lead and go to the <b>branch sales head</b>. 382 + 4,442 = 4,824.</p>
+<div class="trap"><b>Careful:</b> the screenshots show 22 Dec 2026 because the frozen frontend's "Advance time" counts from the laptop's real date (frontend item #13), not from the world date 8 Dec (+7 business days from 8 Dec would be 17 Dec). The count is what matters. Live, read the escalation count off the screen rather than quoting a number.</div>
+
+<h3>WhatsApp digest preview (nothing is sent)</h3>
+<p>The Today screen shows a phone-frame preview of the daily digest (<code>GET /api/whatsapp/{user}</code>): date, "<i>name</i>: N open opportunities, est. profit ₹X", then numbered lines "engine: categories · ₹/day · SLA stage", as many as fit WhatsApp's 1,024-character template body, then "+N more" and a login link. No customer names are put in the message (a login is needed to see them). The header reads "Preview only, nothing is sent". s.rao's preview: "Suresh Rao: 549 open opportunities, est. profit ₹84,41,430", line 2 "Solution gap: cabling + AMC · ₹1,046/day · T+0". A sales head can preview a seller's digest; others get 404. Accounts carry an <code>opted_in</code> flag for partner messaging (1,821 of 3,000 in the synthetic world, computed).</p>
+
+<div class="say"><b>Say to the judges:</b> "Every card has one owner and a business-day clock with Indian holidays. If nobody acts in 7 business days it moves to the Solution Lead or the branch sales head; in our demo that is 4,824 cards, 382 to the Surveillance Solution Lead. Division clashes become one card with every contributor credited, and a fixed 20% of accounts never see cards so we can measure real lift."</div>
+
+<div class="qa"><p class="q">Q: Won't sellers be flooded?</p><p class="a">A: They see their top 5 on Today and up to 10 in the WhatsApp digest (as many as fit 1,024 characters); the rest are a ranked list. The dashboard shows every seller's open, overdue and accept rate.</p></div>
+<div class="qa"><p class="q">Q: What stops two divisions chasing the same customer?</p><p class="a">A: The merge: one card per account and project, other engines credited as contributors, and registered partner projects stay with the partner.</p></div>
+<div class="qa"><p class="q">Q: How is the holdout protected from cherry-picking?</p><p class="a">A: It is a salted hash of the account ID, fixed per segment before any card exists; nobody chooses it, and it is reproducible for audit.</p></div>
+<div class="qa"><p class="q">Q: Does re-running the engines reset deadlines?</p><p class="a">A: No. Untouched cards keep their created and due dates; cards no longer valid are withdrawn and revive if they apply again; anything a person acted on is never overwritten.</p></div>
+<div class="qa"><p class="q">Q: Can a partner find out that a rival registered the same customer?</p><p class="a">A: No. The clash is recorded silently for the Solution Lead; the response looks the same, and other partners' projects return 404.</p></div>
+</section>
+
+<section>
+<h2>Security, privacy and regulation</h2>
+
+<div class="plain"><b>In plain words:</b> GapSense holds CNL's most sensitive commercial data (margins, credit, which partner owns which deal) and some personal data (sole proprietors). So: passwords are stored the modern way and guessing is throttled; logins are server-side sessions that can be killed instantly; nobody can trick a logged-in browser into acting; each role sees only its own things, and asking for someone else's returns "not found"; partners never see CNL's margins; and every important action goes into a tamper-evident log anyone can verify.</div>
+
+<h3>Authentication (<code>auth.py</code>)</h3>
+<ul>
+<li><b>argon2id</b> password hashing via pwdlib (m = 64 MiB, t = 3, p = 4); passwords 12–128 characters; hashes are upgraded automatically if parameters are raised; at most 4 hashes run at once so a login flood cannot exhaust memory.</li>
+<li>Unknown user IDs are checked against a dummy hash (same timing, so attackers cannot tell which IDs exist); the error is always "Invalid user id or password"; a typed ID that matches no user is never logged (it might be a password).</li>
+<li><b>Login rate limiting:</b> sliding 15-minute window, 5 failures per user ID and 20 per IP (higher because a branch shares one NAT address) → HTTP 429 with Retry-After; lockouts are audited.</li>
+<li><b>Server-side sessions:</b> random 32-byte token in a <code>__Host-</code> cookie, HttpOnly, Secure, SameSite=Strict; idle timeout 30 minutes, absolute 8 hours; logout revokes immediately; the session is rotated at login; the audit log stores only a hash of the session ID.</li>
+<li><b>CSRF:</b> every state-changing request needs (a) a per-session CSRF token in the <code>X-CSRF-Token</code> header, compared in constant time, and (b) a same-origin proof: Fetch Metadata <code>Sec-Fetch-Site</code> must be same-origin/none, or, for browsers that do not send it, <code>Origin</code> must equal <code>Host</code>.</li>
+</ul>
+
+<h3>Authorisation</h3>
+<ul>
+<li><b>Roles</b> (seller, solution_lead, sales_head, finance, partner): every route declares its roles; deny by default (403 for the wrong role).</li>
+<li><b>Object-level checks (BOLA):</b> another party's account, project, card or digest returns <b>404, never 403</b>, so IDs do not reveal existence; each denial is audited (<code>authz.deny</code>), so IDOR probing shows up. Sellers see their own accounts; a Solution Lead only accounts where they hold a live card (fixed 11 Dec); partners only their own projects.</li>
+<li><b>Partner-facing API never exposes margins, rebates, discount floors, priority, cost or OEM terms:</b> partner responses use their own response models in which those fields do not exist, so they are dropped by construction. Inputs reject unknown keys.</li>
+<li>Resource limits: request bodies capped at 64 KiB (413), bounded strings and ranges, list pages ≤ 200.</li>
+</ul>
+
+<h3>Security headers (<code>security_headers.py</code>)</h3>
+<p>Content-Security-Policy <code>default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'</code>; X-Content-Type-Options nosniff; Referrer-Policy no-referrer; Permissions-Policy denying camera, microphone, geolocation, payment, USB; Cross-Origin-Opener/Resource-Policy same-origin; <code>Cache-Control: no-store</code> on API responses; HSTS (2 years) outside dev mode.</p>
+
+<h3>Append-only, hash-chained audit log (<code>audit.py</code>)</h3>
+<pre class="formula">hash(row n) = SHA-256( canonical JSON of {ts, actor, action, object, detail, prev_hash = hash(row n−1)} )
+row 1's prev_hash = 64 zeros ("genesis")
+/api/audit/verify recomputes every hash → {ok, rows, first_bad_id}</pre>
+<p>Database triggers block UPDATE/DELETE on the table; the chain catches edits made around them (editing any row breaks every hash after it). Secrets (password, token, session, API key) are refused as audit detail. Logged: logins, failures, lockouts, every card decision, SLA nudges and moves, engine runs, settings changes, kill switch (with reason), steward merges, registrations, access denials. The Finance and Sales Head screens have "Verify audit log". The code's own note: a root user could rewrite the whole chain, so production should export the head hash off the box daily and move to WORM storage.</p>
+<div class="trap"><b>Careful:</b> one-year audit/log retention is <b>PLANNED, not built</b>. OWASP ASVS 5.0 Level 1: facts.md states the review was passed; it was the team's own review against ASVS L1, not an external certification — do not call it certified. 238 backend tests pass (11 Dec).</div>
+
+<h3>Privacy: DPDP Act 2023 and Rules 2025</h3>
+<ul>
+<li>Core duties (notice, consent, security, breach notification, rights) apply from <b>13 May 2027</b> (facts.md). Company-level purchase history is not personal data; a <b>sole proprietor</b>'s data is, because the business is the person. 754 of the 3,000 synthetic accounts are proprietorships.</li>
+<li>A proprietor's <b>PAN is personal data</b>, so internal account IDs are <b>opaque</b> (P000001 …), never PAN-based; list views show proprietors as "Proprietor" + 6 hex characters of a hash of the ID (e.g. "Proprietor 016A1D" in the steward queue); only the account detail shows the name.</li>
+<li><b>Consent / opt-in:</b> each account has an <code>opted_in</code> field for partner messaging; the WhatsApp digest goes to CNL's own staff and carries no customer names.</li>
+<li>Data minimisation: no contact persons are needed to rank; AI rephrase never receives partner-typed names.</li>
+</ul>
+
+<h3>Tax identity rules used (GST/PAN)</h3>
+<p>A GSTIN's characters 3–12 are the holder's PAN; the 15th is a check character, so typos are caught (the steward queue shows "check character fails … suggested fix", never auto-applied). Same GSTIN = same registration; same PAN = same company. Partner authorisation is checked against the states of the partner's GST registrations.</p>
+
+<h3>STQC / MeitY CCTV</h3>
+<p>Non-conforming CCTV cameras may not be sold from 1 Apr 2026 (MeitY Essential Requirements, certified under STQC's scheme); GapSense offers and allows only certified cameras on every new sale and never asks a customer to rip out installed cameras (detail in Safety checks). Recorder coverage is unconfirmed.</p>
+
+<h3>Production path: Microsoft Dynamics 365 Business Central</h3>
+<p>CNL moved to a Microsoft ERP in FY26 (facts.md: disclosed on the May 2026 call). GapSense's ingest (<code>erp.py</code>) is written as a Business Central API v2.0 adapter: it reads <code>customers</code>, <code>items</code> and <code>salesInvoices</code> with lines. In the prototype it reads BC-shaped JSON written by the synthetic world, and the API serves a <b>read-only mock</b> at <code>/bc/v2.0/companies(…)/customers|items|salesInvoices</code> to the Sales Head and Finance only. In production the same mapping runs against live BC OData.</p>
+
+<div class="say"><b>Say to the judges:</b> "Security was built in, not bolted on: argon2id, server-side sessions, CSRF checks, roles with object-level checks where someone else's data simply returns 'not found', partners never see our margins, and a hash-chained audit log anyone with access can verify. Proprietors get opaque IDs because their PAN is personal data under DPDP."</div>
+
+<div class="qa"><p class="q">Q: Is it DPDP-compliant?</p><p class="a">A: The core duties start 13 May 2027. We already minimise personal data (opaque IDs, pseudonymised proprietors, opt-in flag, no contact persons). Formal notice/consent flows and one-year log retention are planned before go-live, not built.</p></div>
+<div class="qa"><p class="q">Q: Why 404 instead of 403?</p><p class="a">A: 403 confirms the object exists; 404 reveals nothing. That matters most for deal registrations, where existence itself is the secret.</p></div>
+<div class="qa"><p class="q">Q: Could an insider quietly edit an override?</p><p class="a">A: Updates and deletes are blocked, and any edit around that breaks the hash chain from that row on; Verify reports the first bad row. Production adds an off-box daily anchor.</p></div>
+<div class="qa"><p class="q">Q: How does it connect to CNL's ERP?</p><p class="a">A: Through a Business Central API v2.0 adapter; the prototype runs it against a read-only mock with the same shape.</p></div>
+<div class="qa"><p class="q">Q: Has it been penetration tested?</p><p class="a">A: No external test yet. It passed our own OWASP ASVS 5.0 Level 1 review and has automated tests for role and object-level access (other parties get 404); an external test belongs in the pilot plan.</p></div>
+</section>
+
+<section>
+<h2>The prototype, screen by screen</h2>
+
+<div class="plain"><b>In plain words:</b> one web app, five kinds of user. Sellers get a ranked "Today" list; the Sales Head gets the pipeline, the settings and the evidence; Finance gets the data-steward queue, the credit kill switch and the audit check; partners design a site, get a priced, certified bill of materials and register the project. A yellow banner on every screen says the data is synthetic, and small dots mark each number as Real, Synthetic or Assumption.</div>
+
+<h3>Login (screen 07)</h3>
+<p>User ID and password, and six demo-account buttons that fill the user ID only: s.rao (Seller, Mumbai), a.khan (Seller, Bengaluru), sl.surveillance (Solution Lead), head (Sales head), fin (Finance), sai (Partner: Sai Secure Systems). Passwords are random per world build and are not on screen. Each role lands on its own home page; screens a role may not open are not in its menu and the API refuses them anyway.</p>
+<div class="trap"><b>Careful:</b> never open or show the credentials file on screen. Log in from memory or a printed slip kept off camera.</div>
+
+<h3>Seller: Today (screen 01; Hindi 09, Telugu 09b)</h3>
+<p>Header: "Your top <b>5</b> today, from <b>549</b> open, ranked by profit per day of cash tied up. Pipeline gross profit <b>₹84.41 lakh</b>" <span class="tag syn">SYNTHETIC</span>. Cards in order:</p>
+<ol>
+<li>Verma Communications Pvt Ltd: renew Kaspersky Premium ×19, est. gross profit ₹59,565, 26-day terms, <b>₹2,107</b>/day.</li>
+<li><b>Sai Secure Systems Pvt Ltd · Andheri office</b>: Honeywell cable ×6 (lead line), est. gross profit <b>₹40,460</b>, 27-day terms, <b>₹1,046</b>/day, "Ageing stock" chip, Why text as in the Reason section.</li>
+<li>Deccan Hospitals Pvt Ltd: Kaspersky Plus ×32, ₹15/day, "[exploration slot]".</li>
+</ol>
+<p>Each card shows the SLA chip (T+0), due date (9 Dec), engine, and buttons Accept · Not now + reason · Need Solution Lead · flag, with keyboard shortcuts (j/k move, a accept, n not now, l Solution Lead, f flag). Right side: the WhatsApp preview ("Preview only, nothing is sent"). The EN / हि / తె switch re-renders reasons in Hindi or Telugu (pending native-speaker review).</p>
+
+<h3>Account 360 (screen 02)</h3>
+<p>"Sai Secure Systems Pvt Ltd — Company, Long tail, Partner, Mumbai. Owner s.rao. Opted in to messages. Credit OK." Left: the three division records — Brand Business "M/s Sai Secure Systems" with GSTIN 27AABCS4<u>3</u>26M1Z0 flagged "check character fails (position 15 should be 5); typo at position 9", suggested fix, <i>in steward queue</i>; Enterprise "SAI SECURE SYS PVT LTD", no GSTIN, matched by same PAN; Market Entry, GSTIN exact. Right: golden account "one per PAN" AABCS4826M, "2 division records joined, 1 with the data steward, 1 state registration", GSTIN Maharashtra 27AABCS4826M1Z0, Mumbai warehouse. Below: Andheri office project, "office, 3 floors, 40 cameras, 30-day recording", <b>6 of 9</b> components (IP camera, NVR, storage, PoE switch, display, UPS owned; cabling, AMC, monitoring missing); Credit: unused limit ₹15 lakh, oldest overdue none; category coverage grid.</p>
+
+<h3>Sales Head: Dashboard (screen 03)</h3>
+<p>KPIs: Open cards <b>4,824</b> · Accepted 0% · Pipeline gross profit <b>₹7.42 Cr</b> · Won ₹0 · Overdue 0 · Escalated 0 · Held by safety checks <b>3,056</b>. Pipeline by SLA stage: T+0 4,824, all other stages 0 (labels under each stage; T+7 reads "Moved to Solution Lead or sales head", label fixed 11 Dec). By engine: cross-sell ₹6.76 Cr in 4,245 cards; renewal ₹32.18 lakh in 140; solution gap ₹34.41 lakh in 439 (4,245 + 140 + 439 = 4,824). Held by safety checks: exposure cap 2,357, collect first 604, over limit 56, not authorised 35, below cost of cash 3, competing brand 1. Further down: sellers table (open, overdue, accept rate), randomised test arms (accounts, converted, rate), recent escalations. Buttons: Run engines, Advance time, Ranking settings.</p>
+<h4>Ranking settings (screen 11)</h4>
+<p>A side sheet headed with the formula "Priority = p × (gross profit − value × days ÷ 365 × cost of funds) ÷ days": cost of funds slider 9% ("Management cites 8–9% on vendor financing"), exploration share 10%, min days 7, explore top 20, cross-sell k 3, rephrase top 20, ageing boost 1.2, ageing days 120, overdue suppress days 30, overdue warn days 15.</p>
+<h4>Advance time (screen 17) and the result (screens 18, 10_after)</h4>
+<p>Dialog "Advance the SLA clock — runs every escalation due up to the chosen date: nudges at T+3, reassignment to the Solution Lead at T+7, stale at T+30. For demos only", date field, shortcuts +1 / +3 / +7 business days, "Run escalations". After +7: Escalated <b>4,824</b>, T+7 stage 4,824. The Solution Lead's Today: "from <b>382</b> open … ₹33.38 lakh", cards marked T+7, due 23 Dec.</p>
+
+<h3>Evidence (screen 04, Sales Head)</h3>
+<p>UCI Online Retail II backtest table <span class="tag real">REAL</span>: precision@10 popularity 4.21% → EASE 8.62% (lift +104.85%, 95% CI 90.78%–121.21%, shipped), item-kNN 7.26% (+72.47%), segment popularity 4.76%; trade-off chart of precision against value weight (cash-only re-order 6.29%); then the blind test, power calculator and business case (covered in the Prove-it and business-case sections). The business-case card reads "Committed cost if stopped at month 6" ("Build plus six months' running cost, with no gain assumed"; label fixed 11 Dec). The blind-test card still shows a decoy table with raw decimals (frontend item #17): do not present it; we make no decoy claim.</p>
+
+<h3>Finance (screens 05, 12)</h3>
+<p>Data steward queue: "116 waiting, top 50 shown"; e.g. "M/s Sai Secure Systems … 100% match → Sai Secure Systems Pvt Ltd P000001 … Merging applies the GSTIN fix", and a proprietor shown pseudonymised as "Proprietor 016A1D"; buttons "Not the same company" / "Merge into account". Credit controls: search an account, see unused limit (Sai: ₹15 lakh, oldest overdue none) and the <b>credit kill switch</b> ("Stops every recommendation that adds exposure for this account"; requires a reason; audited). "Verify audit log" button runs the hash-chain check.</p>
+
+<h3>Partner: Design a site → Full BOM → Register (screens 14, 06, 15, 16)</h3>
+<p>Step 1: describe the site in words; parsed into chips (template surveillance, office, 40 cameras, 3 floors, 30 recording days, 24 h, 4 MP, H.265, not government, 0 outdoor, 40 m average run, 30 min UPS), with "Assumed (edit if wrong)" listing defaults. Step 2: the BOM at the partner's own prices, with warnings (e.g. "Inter-floor uplinks (2 × ~30 m) are not in the box count: quote as fibre or an extra box"): Sparsh 4 MP dome ×40 at ₹6,440 = ₹2,57,600 (certified brand), Generic NVR 64-channel ₹98,000, 8 TB HDD ×6 ₹1,05,000, PoE switches, AOC monitor, Honeywell Cat6 ×6 ₹70,800 … No margin or rebate fields exist in the partner view. Step 3: end customer, GSTIN or PAN (checked by its last character), planned install date, "Protected for 90 days". After registering: "Powai Tech Park, Tower B is registered. Status: registered until 8 Mar 2027. First come, first served: if another partner registered this end customer earlier, theirs takes precedence and a Solution Lead will contact you."</p>
+<h3>My projects (screens 13, 13b)</h3>
+<p>Registered projects: Andheri office (won, registered 20 Aug 2026, ₹8 lakh estimated, 6 of 9 supplied) and, after the demo registration, Powai Tech Park, Tower B (registered 8 Dec 2026, ₹8.11 lakh estimated, 0 of 9, "87 days of protection left" with a bar). My renewals: "You act first; CNL's desk only after a 15-day grace window" — Kaspersky Small Office Security, expires 29 Dec 2026, ₹39,000, 21 days.</p>
+
+<h3>The 90-second live demo click path</h3>
+<ol>
+<li><b>(0–15 s)</b> Login as <b>s.rao</b> → Today. Point at the header (549 open) and card 2: Andheri, ₹1,046/day, read the Why aloud. Optionally tap हि to show Hindi.</li>
+<li><b>(15–35 s)</b> Click the Sai account → Account 360: three division records, one golden account, the typo caught by the check character and waiting for the steward, 6 of 9 components.</li>
+<li><b>(35–60 s)</b> Sign out → <b>head</b> → Dashboard: 4,824 open, ₹7.42 Cr, 3,056 held with reasons. Advance time → +7 business days → Run escalations. <b>Read the Escalated number off the screen.</b></li>
+<li><b>(60–75 s)</b> (Optional) sign in as <b>sl.surveillance</b>: the escalated cards, T+7.</li>
+<li><b>(75–90 s)</b> <b>fin</b> → Finance → Verify audit log (ok), show the kill switch without turning it on. If time allows, <b>sai</b> → Design a site → Full BOM (stop before Register).</li>
+</ol>
+<div class="trap"><b>Careful (demo):</b> do <b>not</b> register a project live and do <b>not</b> press "Run engines" — neither is needed and both change the world under the screenshots. Advance time only once (a second jump can push cards to T+30 stale: from 8 Dec that is 20 Jan 2027). The dialog's date comes from the laptop's real date, so it will not say 17 Dec; that is the known frontend item. If anything misbehaves, switch to the screenshots: they are the same world.</div>
+
+<div class="say"><b>Say to the judges:</b> "This is a working system, not a mock-up: five roles, real login, real ranking. Today shows the seller's top cards with the reason and ₹ per day; the dashboard shows every card, every hold and every escalation; Finance can verify the audit chain; the partner gets a certified bill of materials and 90 days' protection."</div>
+
+<div class="qa"><p class="q">Q: Is this live data from CNL?</p><p class="a">A: No; it is a synthetic CNL-shaped world (banner on every screen). The accuracy claims come from the real UCI public dataset, labelled REAL.</p></div>
+<div class="qa"><p class="q">Q: Where do escalated cards without a Solution Lead go?</p><p class="a">A: To the account's branch sales head (backend fixed 11 Dec; the dashboard's T+7 label was updated the same day to "Moved to Solution Lead or sales head"). The numbers on screen are from the fixed backend.</p></div>
+<div class="qa"><p class="q">Q: Why does the escalation screen show 22 Dec?</p><p class="a">A: The frozen frontend counts "+7 business days" from the laptop's date, not the world's 8 Dec. It does not change which cards escalate.</p></div>
+<div class="qa"><p class="q">Q: How long does a run take?</p><p class="a">A: The engines run over the whole synthetic world in about 4 seconds; a full world rebuild takes about 11 seconds.</p></div>
+<div class="qa"><p class="q">Q: Can partners see CNL's margins in the BOM?</p><p class="a">A: No. They see their own price, quantity and line total; margin, rebate and floor fields do not exist in partner responses.</p></div>
+</section>

@@ -1,0 +1,647 @@
+<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;600&display=swap"><style>* { margin: 0 } body { font: 32px/1.2 sans-serif; background:#888 }
+body > section { width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; position: relative; isolation: isolate; margin-bottom:20px }
+aside { display: none !important } h1{font-size:96px;font-weight:600} h2{font-size:64px;font-weight:600} h3{font-size:44px;font-weight:600}
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #0003; border-width: 2px 0 0 2px }
+th, td { padding: .35em .6em; text-align: left; border: solid #0003; border-width: 0 2px 2px 0 }
+x-shape, x-icon { display: block } .rise{animation:none!important}</style><style>:root {
+  --paper: #FAF8F3;
+  --paper-2: #F1EDE3;
+  --card: #FFFDF8;
+  --line: #E3DCCB;
+  --ink: #22211F;
+  --soft: #4D4A43;
+  --gold: #F0B323;
+  --gold-text: #8A5F00;
+  --gold-tint: #FFF3D1;
+  --blue: #2F5D8A;
+  --blue-tint: #E3ECF5;
+  --on-dark: #F4F1EA;
+  --on-dark-soft: #C9C3B6;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+
+section {
+  counter-increment: page;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+section.alt { background: var(--paper-2); }
+section.dark { background: var(--ink); color: var(--on-dark); }
+section.accent { background: var(--gold); color: var(--ink); }
+
+h1, h2, h3 { font-family: 'Poppins', Arial, sans-serif; }
+h1 { font-size: 112px; font-weight: 700; line-height: 1.02; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.1; }
+h3 { font-size: 34px; font-weight: 600; line-height: 1.2; }
+p { font-size: 28px; line-height: 1.4; color: var(--soft); }
+li { font-size: 28px; line-height: 1.4; color: var(--soft); }
+
+.dark h1, .dark h2, .dark h3 { color: var(--on-dark); }
+.dark p, .dark li { color: var(--on-dark-soft); }
+.accent p, .accent li { color: var(--ink); }
+
+.head { display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-text); }
+.dark .eyebrow { color: var(--gold); }
+.accent .eyebrow { color: var(--ink); }
+.lead { font-size: 36px; line-height: 1.35; color: var(--ink); }
+.dark .lead { color: var(--on-dark); }
+
+.row { display: flex; gap: 32px; }
+.col { display: flex; flex-direction: column; gap: 24px; }
+.grow { flex: 1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+.card .ctext { font-size: 26px; line-height: 1.4; color: var(--soft); }
+.card.hl { background: var(--gold-tint); border-color: var(--gold); }
+.card.blue { background: var(--blue-tint); border-color: var(--blue); }
+.dark .card { background: #2E2C29; border-color: #45423C; }
+.dark .card .ctext { color: var(--on-dark-soft); }
+
+.big { font-family: 'Poppins', Arial, sans-serif; font-size: 88px; font-weight: 700; line-height: 1; color: var(--ink); }
+.dark .big { color: var(--gold); }
+.big-label { font-size: 26px; color: var(--soft); }
+
+.tag { font-size: 24px; font-weight: 600; padding: 6px 16px; border-radius: 999px; background: var(--gold-tint); color: var(--gold-text); align-self: flex-start; }
+.tag.blue { background: var(--blue-tint); color: var(--blue); }
+.tag.dark { background: var(--ink); color: var(--on-dark); }
+
+.mono { font-family: 'Courier New', monospace; font-size: 24px; color: var(--ink); }
+.note { font-size: 24px; color: var(--soft); font-style: italic; }
+.dark .note { color: var(--on-dark-soft); }
+
+table { font-size: 26px; color: var(--ink); font-family: 'Inter', Arial, sans-serif; width: 100%; }
+tr.head-row { background: var(--ink); color: var(--on-dark); }
+tr.band { background: var(--paper-2); }
+
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.footer .ftext { font-size: 24px; color: var(--soft); }
+.dark .footer .ftext { color: var(--on-dark-soft); }
+.footer .pnum::after { content: counter(page); }
+
+.rise { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+</style></head><body><section id="cover" class="dark" style="padding:128px; justify-content:space-between;" data-transition="fade">
+<div class="col" style="gap:16px;">
+<p class="eyebrow">Creative Newtech × E-Cell IIT Bombay Hackathon · Problem Statement 1</p>
+<p class="tag" style="background:#F0B323; color:#22211F;">Beyond Distribution</p>
+</div>
+<div class="col" style="gap:32px;">
+<h1 class="rise" style="--i:0;">CNL Account Brain</h1>
+<p class="lead rise" style="--i:1; width:1300px;">One view of every B2B account, an engine that spots the next product and the missing piece of a solution, and a routing desk that turns each signal into tracked revenue, without adding salespeople.</p>
+</div>
+<div class="row" style="gap:64px;">
+<div class="col" style="gap:4px;"><p class="big" style="font-size:56px;">5</p><p>brief points, each answered</p></div>
+<div class="col" style="gap:4px;"><p class="big" style="font-size:56px;">3</p><p>detection layers, all explainable</p></div>
+<div class="col" style="gap:4px;"><p class="big" style="font-size:56px;">6 mo</p><p>controlled pilot to prove it</p></div>
+<div class="col grow" style="gap:4px; align-items:flex-end; justify-content:flex-end;"><p>Team [Team name] · [Member names]</p></div>
+</div>
+<aside>Open with the one-line idea: CNL already has the customers and the products. What it lacks is a way to see each account whole and act on it. Account Brain does that in three moves: unify, detect, route.</aside>
+</section>
+<section id="cnl-today" class="alt">
+<div class="head"><p class="eyebrow">Who we are building for</p><h2>CNL today: the customers and products are already here</h2></div>
+<div class="grid4">
+<div class="card rise" style="--i:0;"><p class="big" style="font-size:80px;">1992</p><p class="big-label">Founded. Three decades of ICT distribution in India.</p></div>
+<div class="card rise" style="--i:1;"><p class="big" style="font-size:80px;">20+</p><p class="big-label">Global brands incl. Rapoo, PanzerGlass, MyFirst.</p></div>
+<div class="card hl rise" style="--i:2;"><p class="big" style="font-size:80px;">₹1,770</p><p class="big-label">Crore revenue in FY25, +3.1% YoY.</p></div>
+<div class="card rise" style="--i:3;"><p class="big" style="font-size:80px;">Ckart</p><p class="big-label">B2B e-commerce platform, plus exclusive Matrix Comsec (Nov 2025).</p></div>
+</div>
+<div class="card blue rise" style="--i:4;">
+<p style="font-size:32px; line-height:1.4; color:#22211F;">“evolving from traditional product distribution to a more solution-driven model”</p>
+<p class="ctext">Ketan Patel, CMD, 2026. Account Brain is built to make that shift happen account by account.</p>
+</div>
+<p class="note">Sources: CNL Annual Report FY24-25; Simply Wall St (FY25 revenue); NSE media release, Nov 2025 (Matrix, 20+ brands); Q4 FY24 earnings call (Ckart); Digital Terminal interview, 2026.</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>CNL is not starting from zero: 20-plus brands, ₹1,770 crore of revenue, a B2B platform in Ckart and a new exclusive surveillance line in Matrix. But revenue grew only 3.1% last year, so more growth has to come from selling more to the accounts CNL already has. The CMD has said the company is moving to a solution-driven model; our job is to make that operational.</aside>
+</section>
+<section id="problem" class="dark">
+<div class="head"><p class="eyebrow">The problem</p><h2>One account, four silos, one missed solution</h2></div>
+<p class="lead">Example: “Sharma Systems”, an SI, buys from four divisions in one quarter.</p>
+<div class="grid4">
+<div class="card rise" style="--i:0;"><p class="tag">Computing</p><h3>Sees 8 × 4 TB HDDs</h3><p class="ctext">Logs a storage sale. No context.</p></div>
+<div class="card rise" style="--i:1;"><p class="tag">Surveillance · Matrix</p><h3>Sees 48 cameras + 3 NVRs</h3><p class="ctext">Logs a camera deal. Done.</p></div>
+<div class="card rise" style="--i:2;"><p class="tag">Pro AV</p><h3>Sees 1 video-wall display</h3><p class="ctext">Logs a display sale. Done.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">Cabling</p><h3>Sees 3 boxes of Cat6</h3><p class="ctext">Logs a cable order. Done.</p></div>
+</div>
+<div class="card rise" style="--i:4; background:#F0B323; border-color:#F0B323; flex-direction:row; align-items:center; gap:24px;">
+<x-icon name="Warning" style="width:48px;height:48px;color:#22211F"></x-icon>
+<p style="font-size:32px; line-height:1.35; color:#22211F;"><b>Nobody sees:</b> this account is ~70% of a surveillance solution. PoE switch and AMC are missing. <i>(Illustrative example)</i></p>
+</div>
+<p style="font-size:28px;">Constraint: SKUs keep growing, the sales team does not.</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Here is the problem in one picture. Each division sees only its own slice of Sharma Systems, so nobody notices that together these orders are four of the six pieces of a surveillance system. The PoE switch and the annual maintenance contract go to a competitor, and with no new headcount, nobody will ever look across silos manually.</aside>
+</section>
+<section id="constraints">
+<div class="head"><p class="eyebrow">The brief, mapped</p><h2>Constraints we designed for</h2></div>
+<table style="font-size:24px; border-collapse:collapse;">
+<tr class="head-row"><th style="padding:10px 16px; text-align:left; width:620px;">Constraint in the brief</th><th style="padding:10px 16px; text-align:left;">Our answer</th><th style="padding:10px 16px; text-align:left; width:150px;">Slide</th></tr>
+<tr><td style="padding:8px 16px;">B2B only: sub-distributors, resellers, SIs</td><td style="padding:8px 16px;">Typed accounts; end-customers reached via reseller</td><td style="padding:8px 16px;">6, 14</td></tr>
+<tr class="band"><td style="padding:8px 16px;">Division-siloed account view</td><td style="padding:8px 16px;">One account record per GSTIN, all divisions</td><td style="padding:8px 16px;">6–7</td></tr>
+<tr><td style="padding:8px 16px;">No systematic bundle detection</td><td style="padding:8px 16px;">Next-product rules + solution-gap scores</td><td style="padding:8px 16px;">9–11</td></tr>
+<tr class="band"><td style="padding:8px 16px;">No headcount growth</td><td style="padding:8px 16px;">Machine ranks; long tail served via Ckart</td><td style="padding:8px 16px;">18</td></tr>
+<tr><td style="padding:8px 16px;">Shift to integrated solutions / SI role</td><td style="padding:8px 16px;">Solution templates + solution-lead routing</td><td style="padding:8px 16px;">10, 14</td></tr>
+<tr class="band"><td style="padding:8px 16px;">Recurring annuity revenue</td><td style="padding:8px 16px;">AMC / licence roles flagged; renewal signals</td><td style="padding:8px 16px;">10, 20</td></tr>
+<tr><td style="padding:8px 16px;">Synthetic data, stated assumptions</td><td style="padding:8px 16px;">2,000-account dataset, every assumption labelled</td><td style="padding:8px 16px;">8</td></tr>
+<tr class="band"><td style="padding:8px 16px;">Justified technique + accuracy</td><td style="padding:8px 16px;">ALS + FP-Growth + LightGBM; precision@5</td><td style="padding:8px 16px;">9, 12</td></tr>
+<tr><td style="padding:8px 16px;">Ownership, overlaps, escalation</td><td style="padding:8px 16px;">Owner rules, credit split, 3/7/14-day ladder</td><td style="padding:8px 16px;">13–15</td></tr>
+<tr class="band"><td style="padding:8px 16px;">Fits existing workflows</td><td style="padding:8px 16px;">Current CRM, WhatsApp digest, Ckart banners</td><td style="padding:8px 16px;">16–18</td></tr>
+<tr><td style="padding:8px 16px;">6-month pilot: attribution, gates, risks</td><td style="padding:8px 16px;">Randomised control, diff-in-diff, month-4 gate</td><td style="padding:8px 16px;">19–21</td></tr>
+</table>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Before the solution, here is our checklist. Every constraint in the brief has a concrete answer and a slide where we show it, so you can hold us to each one. The two that shaped the design most are no headcount growth and the shift to integrated solutions.</aside>
+</section>
+<section id="overview">
+<div class="head"><p class="eyebrow">The solution</p><h2>Account Brain in one picture</h2></div>
+<div class="row" style="gap:16px; align-items:stretch;">
+<div class="card grow rise" style="--i:0;"><p class="tag">Point 1</p><x-icon name="Database" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3>Unify</h3><p class="ctext">One account record per GSTIN, joining every division’s orders.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card hl grow rise" style="--i:1;"><p class="tag">Point 2</p><x-icon name="Search" style="width:40px;height:40px;color:#8A5F00"></x-icon><h3>Detect</h3><p class="ctext">3 layers: next product, solution gap, value ranker. Each with a “why”.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card grow rise" style="--i:2;"><p class="tag">Point 3</p><x-icon name="PaperPlane" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3>Route</h3><p class="ctext">Named owner, SLA timer, escalation at 3, 7, 14 days.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card grow rise" style="--i:3;"><p class="tag">Point 5</p><x-icon name="Activity" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3>Learn</h3><p class="ctext">Won / lost matched to invoices, fed back to retrain and prove uplift.</p></div>
+</div>
+<p class="lead"><b>Machine finds and ranks; people sell.</b> No new hires, no new tool.</p>
+<p>Point 4, the prototype: a salesperson’s “Today’s top 5” and a sales-head pipeline view, delivered inside the CRM, WhatsApp and Ckart.</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>The whole system is four moves. We unify every division’s data into one account record, detect the next product and the missing piece of a solution, route each opportunity to a named owner with a timer, and learn from what was won or lost. The rest of the deck walks through the five brief points in this order.</aside>
+</section>
+<section id="data-entities">
+<div class="head"><p class="eyebrow">Point 1 · Model the data</p><h2>What every account carries</h2></div>
+<div class="grid3">
+<div class="card"><h3>Account</h3><p class="mono">gstin (master key)<br>type: SD|reseller|SI|ent<br>region · tier<br>credit_limit</p></div>
+<div class="card"><h3>Contact</h3><p class="mono">contact_id · account_id<br>name · role<br>phone · email<br>consent_flag (DPDP)</p></div>
+<div class="card"><h3>OrderLine</h3><p class="mono">invoice_date · sku<br>brand · division<br>qty · value_inr<br>margin_pct</p></div>
+<div class="card hl"><h3>Product</h3><p class="mono">sku → category<br>brand · division<br>solution_role:<br>camera|nvr|hdd|poe|amc</p></div>
+<div class="card"><h3>Interaction</h3><p class="mono">account_id · ts<br>crm_call|visit|quote<br>ckart_browse|cart<br>support_ticket</p></div>
+<div class="card hl"><h3>Signal</h3><p class="mono">account_id · type<br>amc_expiry|licence_due<br>tender_win|new_branch<br>credit_raise|cycle_drop</p></div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Six entities cover everything we need. Two are the key additions: the solution-role tag on each product, which lets us tell that an HDD and a camera belong to the same surveillance system, and the Signal table, which tells us when to act, such as an AMC expiring or a tender win. Contacts carry a consent flag from day one for the DPDP Act.</aside>
+</section>
+<section id="data-pipeline">
+<div class="head"><p class="eyebrow">Point 1 · Model the data</p><h2>Collect, clean, unify</h2></div>
+<div class="row" style="gap:24px; align-items:stretch;">
+<div class="card grow"><p class="tag blue">Sources</p><h3>Every division</h3><p class="ctext">ERP invoices (Tally / SAP)<br>Division Excel trackers<br>CRM calls, visits, quotes<br>Ckart browse &amp; cart logs<br>Service desk tickets<br>Public: GST band, GeM tenders</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card hl grow"><p class="tag">Clean &amp; match</p><h3>Five steps</h3><p class="ctext">1. GSTIN as master key<br>2. Fuzzy name + pincode match if GSTIN missing<br>3. Low confidence → manual review queue<br>4. SKU → common taxonomy + solution role<br>5. Dedupe accounts and orders</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:56px;height:28px;align-self:center"></x-shape>
+<div class="card grow"><p class="tag blue">One warehouse</p><h3>Postgres</h3><p class="ctext">Nightly ETL from all sources<br>Data-quality score 0–100 per account: GSTIN verified, fields complete, match confidence<br>Feeds Detect and Route</p></div>
+</div>
+<p class="mono" style="font-size:26px;">“Sharma Sys.” (Tally) + “Sharma Systems Pvt Ltd” (Ckart) → same GSTIN → one account</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Data comes from six places that today never meet. GSTIN is the join key because every B2B invoice in India carries it; where it is missing we fuzzy-match on name and pincode and send low-confidence matches to a person. Each account gets a data-quality score, so the engine knows how much to trust it.</aside>
+</section>
+<section id="data-synthetic" class="alt">
+<div class="head"><p class="eyebrow">Point 1 · Model the data</p><h2>Synthetic dataset and assumptions</h2><p class="tag dark">Assumptions — replace with CNL data in pilot</p></div>
+<div class="row" style="gap:32px;">
+<div class="col grow" style="gap:4px;"><p class="big" style="font-size:80px;">2,000</p><p class="big-label">accounts</p></div>
+<div class="col grow" style="gap:4px;"><p class="big" style="font-size:80px;">6</p><p class="big-label">divisions</p></div>
+<div class="col grow" style="gap:4px;"><p class="big" style="font-size:80px;">~1,500</p><p class="big-label">SKUs</p></div>
+<div class="col grow" style="gap:4px;"><p class="big" style="font-size:80px;">24</p><p class="big-label">months of orders</p></div>
+<div class="col grow" style="gap:4px;"><p class="big" style="font-size:80px;">~300k</p><p class="big-label">order lines</p></div>
+</div>
+<div class="grid2">
+<div class="card"><h3>Account mix (assumption)</h3>
+<div class="row" style="gap:16px; align-items:center;"><p class="ctext" style="width:280px;">Resellers</p><div style="background:#F0B323; width:320px; height:28px; border-radius:6px;"></div><p class="ctext">40%</p></div>
+<div class="row" style="gap:16px; align-items:center;"><p class="ctext" style="width:280px;">Sub-distributors</p><div style="background:#F0B323; width:240px; height:28px; border-radius:6px;"></div><p class="ctext">30%</p></div>
+<div class="row" style="gap:16px; align-items:center;"><p class="ctext" style="width:280px;">System integrators</p><div style="background:#2F5D8A; width:160px; height:28px; border-radius:6px;"></div><p class="ctext">20%</p></div>
+<div class="row" style="gap:16px; align-items:center;"><p class="ctext" style="width:280px;">Enterprises</p><div style="background:#2F5D8A; width:80px; height:28px; border-radius:6px;"></div><p class="ctext">10%</p></div>
+</div>
+<div class="card"><h3>Shape of the data</h3>
+<p class="ctext"><b>Pareto 80/20:</b> top 20% of accounts drive 80% of revenue.</p>
+<p class="ctext"><b>5 seeded solution patterns:</b> surveillance, smart workplace, meeting room, gaming build, cabling refresh.</p>
+<p class="ctext"><b>Python (Faker + numpy)</b>, released with the prototype so anyone can rerun it.</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>We do not have CNL’s data, so we built a synthetic dataset and state every assumption on this slide. The shape is realistic for a distributor: a long tail of resellers, a revenue concentration of 80/20, and five solution patterns hidden in the orders for the engine to find. In the pilot, every one of these numbers is replaced with CNL’s own.</aside>
+</section>
+<section id="detect-layers" class="">
+<div class="head"><p class="eyebrow">Point 2 · Detect the opportunity</p><h2>Three layers, each one explainable</h2></div>
+<div class="grid3 grow">
+<div class="card rise" style="--i:0;">
+<div class="row" style="gap:16px; align-items:center;"><x-icon name="Link" style="width:40px;height:40px;color:#2F5D8A"></x-icon><p class="tag blue">Layer A</p></div>
+<h3>Next product</h3>
+<p class="ctext"><b>Implicit ALS</b> collaborative filtering on the account × category purchase matrix.</p>
+<p class="ctext"><b>FP-Growth rules</b>: “bought X + Y → Z”, scored by support, confidence and lift.</p>
+<p class="ctext"><b>Why:</b> works on sparse B2B data, needs no labels, and the rules read as plain sentences.</p>
+</div>
+<div class="card hl rise" style="--i:1;">
+<div class="row" style="gap:16px; align-items:center;"><x-icon name="Lightbulb" style="width:40px;height:40px;color:#8A5F00"></x-icon><p class="tag">Layer B · the differentiator</p></div>
+<h3>Solution gap</h3>
+<p class="ctext">Each account is checked against <b>solution templates</b> (e.g. a full surveillance setup).</p>
+<p class="ctext"><b>Completeness score</b> = roles owned ÷ roles required.</p>
+<p class="ctext">Missing roles become a solution opportunity, not just one more SKU.</p>
+</div>
+<div class="card rise" style="--i:2;">
+<div class="row" style="gap:16px; align-items:center;"><x-icon name="Chart" style="width:40px;height:40px;color:#2F5D8A"></x-icon><p class="tag blue">Layer C</p></div>
+<h3>Ranker</h3>
+<p class="ctext"><b>LightGBM</b> scores every candidate on expected value:</p>
+<p class="mono" style="font-weight:700;">P(buy in 90 days) × deal size × margin</p>
+<p class="ctext"><b>Features:</b> RFM, category breadth, live signals, k-means peer cluster.</p>
+</div>
+</div>
+<div class="row" style="align-items:center; gap:20px;">
+<x-icon name="CheckCircle" style="width:44px;height:44px;color:#8A5F00"></x-icon>
+<p class="lead"><b>Output:</b> top-5 opportunities per account, each with a “why” card.</p>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Detection runs in three layers. Layer A finds the next product from what similar accounts buy, using collaborative filtering plus association rules we can read out loud. Layer B is our differentiator: it checks each account against solution templates and finds the missing pieces. Layer C ranks everything by expected value, so each rep sees only the top five per account, each with a reason.</aside>
+</section>
+<section id="detect-templates" class="alt">
+<div class="head"><p class="eyebrow">Point 2 · Detect the opportunity</p><h2>Solution templates turn products into solutions</h2></div>
+<table style="border-collapse:collapse;">
+<tr class="head-row"><th style="padding:14px 20px; text-align:left; width:330px;">Template</th><th style="padding:14px 20px; text-align:left;">Roles required</th><th style="padding:14px 20px; text-align:left; width:300px;">Recurring part</th></tr>
+<tr><td style="padding:16px 20px;"><b>Surveillance</b></td><td style="padding:16px 20px;">Matrix IP cameras · NVR · surveillance HDD · PoE switch · Cat6 cabling · AMC</td><td style="padding:16px 20px; color:#8A5F00;"><b>AMC</b></td></tr>
+<tr class="band"><td style="padding:16px 20px;"><b>Smart workplace</b></td><td style="padding:16px 20px;">Laptops/peripherals · access control · IP-PBX · structured cabling · AMC</td><td style="padding:16px 20px; color:#8A5F00;"><b>AMC</b></td></tr>
+<tr><td style="padding:16px 20px;"><b>Meeting room / Pro AV</b></td><td style="padding:16px 20px;">Display · conferencing · audio · installation · support plan</td><td style="padding:16px 20px; color:#8A5F00;"><b>Support plan</b></td></tr>
+</table>
+<div class="row">
+<div class="card hl grow" style="flex:3;">
+<p class="mono" style="font-size:32px; font-weight:700;">completeness = roles owned ÷ roles required</p>
+<p class="ctext">Every missing role is a solution opportunity. AMC, licence and managed-service roles are flagged <b>recurring</b>, so annuity revenue is ranked visibly.</p>
+</div>
+<div class="card blue grow" style="flex:2;">
+<div class="row" style="gap:14px; align-items:center;"><x-icon name="Settings" style="width:36px;height:36px;color:#2F5D8A"></x-icon><h3 style="font-size:30px;">Owned by product managers</h3></div>
+<p class="ctext">New templates are added as data, without code.</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>A template is a list of roles that make up a working solution. For each account we compute how many roles they already own; the gaps are the solution pitch. Recurring roles like AMC are flagged so annuity revenue gets priority, and product managers can add new templates without touching code.</aside>
+</section>
+<section id="detect-example" class="">
+<div class="head"><p class="eyebrow">Point 2 · Detect the opportunity</p><h2>Worked example: Sharma Systems, Pune</h2></div>
+<div class="row" style="gap:12px;"><p class="tag blue">Example SI account</p><p class="tag">All numbers illustrative</p></div>
+<div class="row grow" style="gap:28px;">
+<div class="card" style="width:460px;">
+<h3>Bought, last 12 months</h3>
+<p class="ctext"><b>Matrix IP cameras × 48</b><br>Surveillance division</p>
+<p class="ctext"><b>NVR × 3</b><br>Surveillance division</p>
+<p class="ctext"><b>Surveillance HDD × 6</b><br>Surveillance division</p>
+<p class="ctext"><b>Cat6 cabling, 20 boxes</b><br>Cabling division</p>
+<p class="note">Two divisions, two separate views today.</p>
+</div>
+<div class="card blue" style="width:480px;">
+<h3>Surveillance template</h3>
+<div class="row" style="gap:20px; align-items:flex-end;"><p class="big" style="font-size:80px;">67%</p><p class="big-label">4 of 6 roles</p></div>
+<div class="row" style="gap:12px; align-items:center;"><x-icon name="Check" style="width:30px;height:30px;color:#2F5D8A"></x-icon><p class="ctext" style="font-size:24px;">Cameras · NVR · HDD · Cat6</p></div>
+<div class="row" style="gap:12px; align-items:center;"><x-icon name="Warning" style="width:30px;height:30px;color:#8A5F00"></x-icon><p class="ctext"><b>Missing: PoE switch</b></p></div>
+<div class="row" style="gap:12px; align-items:center;"><x-icon name="Warning" style="width:30px;height:30px;color:#8A5F00"></x-icon><p class="ctext"><b>Missing: AMC</b> (recurring)</p></div>
+</div>
+<div class="card hl grow">
+<h3>“Why” card</h3>
+<p class="ctext" style="font-size:24px;"><b>Rule:</b> SIs who bought Matrix cameras + NVR bought PoE switches within 60 days. Confidence 0.78, lift 3.1.</p>
+<p class="ctext" style="font-size:24px;"><b>SHAP top-3:</b> camera count · recent tender win · peer cluster</p>
+<p class="ctext" style="font-size:24px;"><b>Est. value:</b> ₹4.2 L + AMC ₹0.6 L/yr recurring</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Here is one example account, with illustrative numbers. Sharma Systems bought cameras and NVRs from one division and cabling from another, so no single rep sees the full picture. Against the surveillance template they own four of six roles; the engine flags the PoE switch and the AMC, and the why card tells the rep exactly what to say and what it is worth.</aside>
+</section>
+<section id="detect-accuracy" class="">
+<div class="head"><p class="eyebrow">Point 2 · Detect the opportunity</p><h2>How we measure accuracy</h2></div>
+<div class="row grow" style="gap:48px;">
+<div class="col" style="width:820px; gap:20px;">
+<div class="row" style="gap:16px; align-items:flex-start;"><x-icon name="Clock" style="width:36px;height:36px;color:#2F5D8A"></x-icon><p><b style="color:#22211F;">Temporal holdout:</b> train on months 1–18, test on months 19–24. No future data leaks in.</p></div>
+<div class="row" style="gap:16px; align-items:flex-start;"><x-icon name="Chart" style="width:36px;height:36px;color:#2F5D8A"></x-icon><p><b style="color:#22211F;">Metrics:</b> precision@5, recall@5, hit-rate, NDCG.</p></div>
+<div class="row" style="gap:16px; align-items:flex-start;"><x-icon name="Search" style="width:36px;height:36px;color:#2F5D8A"></x-icon><p><b style="color:#22211F;">Baselines:</b> most-popular, and same-division-only (today’s siloed view).</p></div>
+<div class="row" style="gap:16px; align-items:flex-start;"><x-icon name="Lightbulb" style="width:36px;height:36px;color:#2F5D8A"></x-icon><p><b style="color:#22211F;">Template layer:</b> % of later solution deals it predicted.</p></div>
+<div class="row" style="gap:16px; align-items:flex-start;"><x-icon name="Activity" style="width:36px;height:36px;color:#2F5D8A"></x-icon><p><b style="color:#22211F;">Online:</b> acceptance rate, win rate, uplift vs. control group.</p></div>
+</div>
+<div class="card grow" style="gap:24px;">
+<h3>Hit-rate@5</h3>
+<p class="tag">Target on synthetic data — to be measured in prototype</p>
+<div class="col" style="gap:8px;"><p>Most-popular</p><div class="row" style="gap:16px; align-items:center;"><div style="width:216px; height:48px; background:#C9C3B6; border-radius:6px;"></div><p style="color:#22211F;"><b>0.18</b></p></div></div>
+<div class="col" style="gap:8px;"><p>Same-division only</p><div class="row" style="gap:16px; align-items:center;"><div style="width:288px; height:48px; background:#2F5D8A; border-radius:6px;"></div><p style="color:#22211F;"><b>0.24</b></p></div></div>
+<div class="col" style="gap:8px;"><p style="color:#22211F;"><b>Account Brain</b></p><div class="row" style="gap:16px; align-items:center;"><div style="width:492px; height:48px; background:#F0B323; border-radius:6px;"></div><p style="color:#22211F;"><b>0.41</b></p></div></div>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>We test the way the model will be used: train on the first 18 months and predict the last six, so nothing from the future leaks in. We compare against two baselines, including the siloed same-division view CNL effectively has today. The chart shows our target on synthetic data, not a measured result; the prototype will report the real numbers, and the pilot measures acceptance and uplift live.</aside>
+</section>
+<section id="route-lifecycle" class="">
+<div class="head"><p class="eyebrow">Point 3 · Capture and route</p><h2>Every opportunity is a tracked record</h2></div>
+<div class="row" style="gap:12px; align-items:stretch;">
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Signal</h3><p class="ctext" style="font-size:24px;">Expiry, tender win, gap found</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Qualified</h3><p class="ctext" style="font-size:24px;">Auto, score ≥ threshold</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Assigned</h3><p class="ctext" style="font-size:24px;">Owner by routing rules</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Contacted</h3><p class="ctext" style="font-size:24px;">Call, visit or WhatsApp</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Quoted</h3><p class="ctext" style="font-size:24px;">Value and products set</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card " style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Won / Lost</h3><p class="ctext" style="font-size:24px;">Lost needs a reason code</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:36px;height:24px;align-self:center"></x-shape>
+<div class="card hl" style="flex:1; padding:20px 14px; gap:8px;"><h3 style="font-size:26px;">Invoice matched</h3><p class="ctext" style="font-size:24px;">Closes the loop, retrains</p></div>
+</div>
+<div class="card blue grow" style="gap:16px;">
+<h3>The opportunity record</h3>
+<div class="grid2" style="gap:12px 48px;">
+<p class="mono">id · source_signal_id</p>
+<p class="mono">est_value (₹) · recurring_flag</p>
+<p class="mono">account (GSTIN)</p>
+<p class="mono">why_card (rule, SHAP top-3)</p>
+<p class="mono">type: cross-sell | solution | renewal</p>
+<p class="mono">owner · co_owners</p>
+<p class="mono">products (SKUs / roles)</p>
+<p class="mono">stage · SLA timers</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Nothing the engine finds is a loose suggestion; it becomes a record with an owner, a stage and SLA timers. It moves from signal to quote to won or lost, and lost deals need a reason code. When the invoice lands we match it back to the opportunity, which proves the revenue and feeds the next model retrain.</aside>
+</section>
+<section id="route-ownership" class="alt">
+<div class="head"><p class="eyebrow">Point 3 · Capture and route</p><h2>Who owns it, and how overlaps are settled</h2></div>
+<div class="grid2 grow">
+<div class="card " style="padding:28px 32px;"><div class="row" style="gap:16px; align-items:center;"><x-icon name="Users" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3 style="font-size:30px;">Single-division product</h3></div><p class="ctext">Goes to that division’s account owner. Same person, same workflow as today.</p></div>
+<div class="card hl" style="padding:28px 32px;"><div class="row" style="gap:16px; align-items:center;"><x-icon name="Star" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3 style="font-size:30px;">Multi-division solution</h3></div><p class="ctext"><b>Solution lead</b> (new solution desk) is primary; division owners are co-owners. Credit: <b>50% lead, 50% split by line value</b>.</p></div>
+<div class="card " style="padding:28px 32px;"><div class="row" style="gap:16px; align-items:center;"><x-icon name="Search" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3 style="font-size:30px;">No duplicates</h3></div><p class="ctext">Dedupe on account + template within 90 days. One opportunity, not three reps calling.</p></div>
+<div class="card " style="padding:28px 32px;"><div class="row" style="gap:16px; align-items:center;"><x-icon name="Trust" style="width:40px;height:40px;color:#2F5D8A"></x-icon><h3 style="font-size:30px;">Reseller-owned end customers</h3></div><p class="ctext">Routed via the reseller, never around them. No channel conflict.</p></div>
+</div>
+<div class="row" style="align-items:center; gap:20px;">
+<x-icon name="ThumbsUp" style="width:44px;height:44px;color:#8A5F00"></x-icon>
+<p class="lead">A pre-agreed credit split ends turf fights before they start.</p>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Four rules settle ownership. Single-division items stay with today’s account owner. Cross-division solutions go to a solution lead, with division owners as co-owners and credit agreed in advance, which removes the reason to fight over the deal. We also dedupe, and we route end customers through their reseller so CNL never competes with its own channel.</aside>
+</section>
+<section id="route-escalation" class="dark">
+<div class="head"><p class="eyebrow">Point 3 · Capture and route</p><h2>Nobody sits on an opportunity</h2></div>
+<div class="row grow" style="gap:20px; align-items:flex-end;">
+<div class="card" style="flex:1; height:340px; "><p class="big" style="font-size:56px;">Day 0</p><h3 style="font-size:30px;">Assigned</h3><p class="ctext">Owner gets a WhatsApp and CRM alert with the why card.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:40px;height:28px;align-self:center"></x-shape>
+<div class="card" style="flex:1; height:380px; "><p class="big" style="font-size:56px;">Day 3</p><h3 style="font-size:30px;">Reminder</h3><p class="ctext">No action yet: reminder sent, manager copied.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:40px;height:28px;align-self:center"></x-shape>
+<div class="card" style="flex:1; height:420px; "><p class="big" style="font-size:56px;">Day 7</p><h3 style="font-size:30px;">Sales head</h3><p class="ctext">Escalated to the sales head and auto-reassigned.</p></div>
+<x-shape kind="arrow-right" style="background:#F0B323;width:40px;height:28px;align-self:center"></x-shape>
+<div class="card" style="flex:1; height:460px; border-color:#F0B323;"><p class="big" style="font-size:56px;">Day 14</p><h3 style="font-size:30px;">Ckart fallback</h3><p class="ctext">Pushed to Ckart as a self-serve offer to the account. Digital, no extra headcount.</p></div>
+</div>
+<p class="note">Days are working days, counted from assignment. Each step is logged on the record.</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>SLA timers drive a simple ladder, counted in working days. After three days with no action the manager is copied, after seven the sales head steps in and the deal is reassigned. After fourteen days the opportunity is not lost: it goes to Ckart as a self-serve offer, so the account still gets it without any extra headcount.</aside>
+</section>
+<section id="proto-sales" class="">
+<div class="head"><p class="eyebrow">Point 4 · Prototype design</p><h2>What a salesperson sees each morning</h2></div>
+<div class="row" style="gap:32px;">
+<div style="width:1050px;background:#FFFDF8;border:2px solid #E3DCCB;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;">
+<div style="background:#22211F;padding:10px 20px;display:flex;justify-content:space-between;"><p style="font-size:24px;line-height:1.2;color:#F4F1EA;font-weight:700;">Account Brain · Today’s top 5</p><p style="font-size:24px;line-height:1.2;color:#F0B323;">Prototype design — in build · Sample data</p></div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:7px 20px;border-bottom:2px solid #E3DCCB;background:#FFF3D1;">
+<div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">1 · Sharma Systems</p><p class="grow" style="font-size:24px;line-height:1.2;color:#22211F;">PoE switches + AMC</p><p class="tag" style="padding:0 12px;line-height:1.2;">Solution</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;width:110px;text-align:right;">₹4.2 L</p></div>
+<p style="font-size:24px;line-height:1.2;color:#4D4A43;">Why: Completes surveillance kit: has Matrix cameras + NVR, no PoE switch yet</p>
+<div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Call</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">WhatsApp quote</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Dismiss</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:7px 20px;border-bottom:2px solid #E3DCCB;">
+<div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">2 · Apex Infotech</p><p class="grow" style="font-size:24px;line-height:1.2;color:#22211F;">Matrix access control</p><p class="tag blue" style="padding:0 12px;line-height:1.2;">Cross-sell</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;width:110px;text-align:right;">₹1.8 L</p></div>
+<p style="font-size:24px;line-height:1.2;color:#4D4A43;">Why: Bought 40 laptops in Oct; 64% of similar SIs add access control</p>
+<div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Call</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">WhatsApp quote</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Dismiss</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:7px 20px;border-bottom:2px solid #E3DCCB;">
+<div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">3 · Nexa Retail</p><p class="grow" style="font-size:24px;line-height:1.2;color:#22211F;">Camera AMC renewal</p><p class="tag dark" style="padding:0 12px;line-height:1.2;">Renewal</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;width:110px;text-align:right;">₹0.9 L</p></div>
+<p style="font-size:24px;line-height:1.2;color:#4D4A43;">Why: AMC on 32 cameras expires in 21 days; renewal is recurring revenue</p>
+<div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Call</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">WhatsApp quote</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Dismiss</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:7px 20px;border-bottom:2px solid #E3DCCB;">
+<div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">4 · Bluewave Networks</p><p class="grow" style="font-size:24px;line-height:1.2;color:#22211F;">Cat6 cabling + HDD</p><p class="tag" style="padding:0 12px;line-height:1.2;">Solution</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;width:110px;text-align:right;">₹2.6 L</p></div>
+<p style="font-size:24px;line-height:1.2;color:#4D4A43;">Why: Won a 3-floor office tender; cabling and storage roles still missing</p>
+<div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Call</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">WhatsApp quote</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Dismiss</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;padding:7px 20px;">
+<div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">5 · Vertex Systems</p><p class="grow" style="font-size:24px;line-height:1.2;color:#22211F;">Meeting-room display + audio</p><p class="tag blue" style="padding:0 12px;line-height:1.2;">Cross-sell</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;width:110px;text-align:right;">₹1.5 L</p></div>
+<p style="font-size:24px;line-height:1.2;color:#4D4A43;">Why: Browsed Pro AV on Ckart 4 times this week; no quote yet</p>
+<div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Call</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">WhatsApp quote</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 12px;border:2px solid #E3DCCB;border-radius:8px;color:#22211F;background:#FFFFFF;">Dismiss</p></div>
+</div>
+</div>
+<div class="col grow" style="gap:20px;">
+<div class="card" style="padding:24px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Lightbulb" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:30px;">Why-card on every row</h3></div><p class="ctext" style="font-size:26px;">The rule and top signals behind each pick, so reps can trust it.</p></div>
+<div class="card" style="padding:24px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Check" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:30px;">One click logs to CRM</h3></div><p class="ctext" style="font-size:26px;">Call, quote or Contacted updates the record and its SLA timer.</p></div>
+<div class="card" style="padding:24px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Settings" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:30px;">Dismiss needs a reason</h3></div><p class="ctext" style="font-size:26px;">“Already bought”, “No budget”: each reason retrains the ranker.</p></div>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>This is the rep’s whole interface: five ranked opportunities a day, each with the reason it was picked. Row one is the surveillance gap from our worked example. Every button writes back to the CRM, and a dismissal must carry a reason, which becomes training data for the ranker.</aside>
+</section>
+<section id="proto-head" class="alt">
+<div class="head"><p class="eyebrow">Point 4 · Prototype design</p><h2>What a sales head sees</h2></div>
+<div class="row" style="gap:32px;">
+<div style="width:1240px;background:#FFFDF8;border:2px solid #E3DCCB;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;">
+<div style="background:#22211F;padding:10px 20px;display:flex;justify-content:space-between;"><p style="font-size:24px;line-height:1.2;color:#F4F1EA;font-weight:700;">Account Brain · Sales head · West</p><p style="font-size:24px;line-height:1.2;color:#F0B323;">Prototype design — in build · Sample data</p></div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:16px;">
+<div style="display:flex;gap:16px;"><div style="flex:1;background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;"><p style="font-size:34px;line-height:1.2;font-weight:700;color:#22211F;">₹4.2 Cr</p><p style="font-size:24px;line-height:1.2;color:#4D4A43;">Open pipeline</p></div><div style="flex:1;background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;"><p style="font-size:34px;line-height:1.2;font-weight:700;color:#22211F;">18%</p><p style="font-size:24px;line-height:1.2;color:#4D4A43;">Solution-attach rate</p></div><div style="flex:1;background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;"><p style="font-size:34px;line-height:1.2;font-weight:700;color:#22211F;">9%</p><p style="font-size:24px;line-height:1.2;color:#4D4A43;">Recurring share</p></div><div style="flex:1;background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;"><p style="font-size:34px;line-height:1.2;font-weight:700;color:#22211F;">23 · Overdue</p><p style="font-size:24px;line-height:1.2;color:#4D4A43;">SLA breaches</p></div></div>
+<div style="display:flex;gap:16px;">
+<div style="width:640px;display:flex;flex-direction:column;gap:12px;">
+<div style="background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">Pipeline by stage, per division (deals)</p><div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:0 10px;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Assigned</p><p style="font-size:24px;line-height:1.2;padding:0 10px;border-radius:6px;background:#2F5D8A;color:#FFFFFF;">Contacted</p><p style="font-size:24px;line-height:1.2;padding:0 10px;border-radius:6px;background:#F0B323;color:#22211F;">Quoted</p><p style="font-size:24px;line-height:1.2;padding:0 10px;border-radius:6px;background:#22211F;color:#F4F1EA;">Won</p></div><div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;width:170px;color:#22211F;">Surveillance</p><div style="flex:1;display:flex;"><p style="font-size:24px;line-height:1.2;flex:42;background:#E3ECF5;color:#2F5D8A;padding:2px 8px;">42</p><p style="font-size:24px;line-height:1.2;flex:30;background:#2F5D8A;color:#FFFFFF;padding:2px 8px;">30</p><p style="font-size:24px;line-height:1.2;flex:26;background:#F0B323;color:#22211F;padding:2px 8px;">26</p><p style="font-size:24px;line-height:1.2;flex:14;background:#22211F;color:#F4F1EA;padding:2px 8px;">14</p></div></div><div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;width:170px;color:#22211F;">Computing</p><div style="flex:1;display:flex;"><p style="font-size:24px;line-height:1.2;flex:60;background:#E3ECF5;color:#2F5D8A;padding:2px 8px;">60</p><p style="font-size:24px;line-height:1.2;flex:38;background:#2F5D8A;color:#FFFFFF;padding:2px 8px;">38</p><p style="font-size:24px;line-height:1.2;flex:22;background:#F0B323;color:#22211F;padding:2px 8px;">22</p><p style="font-size:24px;line-height:1.2;flex:18;background:#22211F;color:#F4F1EA;padding:2px 8px;">18</p></div></div><div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;width:170px;color:#22211F;">Pro AV</p><div style="flex:1;display:flex;"><p style="font-size:24px;line-height:1.2;flex:24;background:#E3ECF5;color:#2F5D8A;padding:2px 8px;">24</p><p style="font-size:24px;line-height:1.2;flex:14;background:#2F5D8A;color:#FFFFFF;padding:2px 8px;">14</p><p style="font-size:24px;line-height:1.2;flex:10;background:#F0B323;color:#22211F;padding:2px 8px;">10</p><p style="font-size:24px;line-height:1.2;flex:4;background:#22211F;color:#F4F1EA;padding:2px 8px;">4</p></div></div><div style="display:flex;align-items:center;gap:12px;"><p style="font-size:24px;line-height:1.2;width:170px;color:#22211F;">Cabling</p><div style="flex:1;display:flex;"><p style="font-size:24px;line-height:1.2;flex:30;background:#E3ECF5;color:#2F5D8A;padding:2px 8px;">30</p><p style="font-size:24px;line-height:1.2;flex:20;background:#2F5D8A;color:#FFFFFF;padding:2px 8px;">20</p><p style="font-size:24px;line-height:1.2;flex:12;background:#F0B323;color:#22211F;padding:2px 8px;">12</p><p style="font-size:24px;line-height:1.2;flex:8;background:#22211F;color:#F4F1EA;padding:2px 8px;">8</p></div></div></div>
+<div style="background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:4px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">Leaderboard · this quarter</p><div style="display:flex;justify-content:space-between;"><p style="font-size:24px;line-height:1.2;color:#22211F;">1. Priya S. · Surveillance</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">₹62 L won</p></div><div style="display:flex;justify-content:space-between;"><p style="font-size:24px;line-height:1.2;color:#22211F;">2. Arjun M. · Computing</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">₹48 L won</p></div><div style="display:flex;justify-content:space-between;"><p style="font-size:24px;line-height:1.2;color:#22211F;">3. Neha R. · Pro AV</p><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">₹31 L won</p></div></div>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:12px;">
+<div style="background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:4px;"><p style="font-size:24px;line-height:1.2;color:#22211F;font-weight:700;">SLA breaches by idle age</p><div style="display:flex;gap:4px;"><p style="font-size:24px;line-height:1.2;width:160px;"></p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;color:#4D4A43;">3–7 d</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;color:#4D4A43;">7–14 d</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;color:#4D4A43;">14+ d</p></div><div style="display:flex;gap:4px;"><p style="font-size:24px;line-height:1.2;width:160px;color:#22211F;">Surveillance</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 2</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#F0B323;color:#22211F;">Med 5</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#22211F;color:#F4F1EA;">High 9</p></div><div style="display:flex;gap:4px;"><p style="font-size:24px;line-height:1.2;width:160px;color:#22211F;">Computing</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#F0B323;color:#22211F;">Med 4</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#F0B323;color:#22211F;">Med 6</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 2</p></div><div style="display:flex;gap:4px;"><p style="font-size:24px;line-height:1.2;width:160px;color:#22211F;">Pro AV</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 1</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 2</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#F0B323;color:#22211F;">Med 3</p></div><div style="display:flex;gap:4px;"><p style="font-size:24px;line-height:1.2;width:160px;color:#22211F;">Cabling</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 2</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#22211F;color:#F4F1EA;">High 8</p><p style="font-size:24px;line-height:1.2;flex:1;text-align:center;padding:3px 0;border-radius:6px;background:#E3ECF5;color:#2F5D8A;">Low 1</p></div></div>
+<div style="background:#FFFFFF;border:2px solid #E3DCCB;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;background:#FFF3D1;border-color:#F0B323;"><p style="font-size:24px;line-height:1.2;color:#22211F;">Bluewave · PoE quote · 9 days idle</p><div style="display:flex;gap:8px;"><p style="font-size:24px;line-height:1.2;padding:2px 14px;border-radius:8px;background:#22211F;color:#F4F1EA;">Reassign to Priya</p><p style="font-size:24px;line-height:1.2;padding:2px 14px;border-radius:8px;border:2px solid #22211F;color:#22211F;">Override</p></div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="col grow" style="gap:20px;">
+<div class="card" style="padding:20px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Warning" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:28px;">Breaches find you</h3></div><p class="ctext" style="font-size:24px;">Overdue cells show idle deals by division; 14+ days moves to Ckart.</p></div>
+<div class="card" style="padding:20px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Lock" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:28px;">Override, logged</h3></div><p class="ctext" style="font-size:24px;">Reassign or re-rank any deal; the reason goes to the audit trail.</p></div>
+<div class="card" style="padding:20px;gap:10px;"><div style="display:flex;align-items:center;gap:12px;"><x-icon name="Chart" style="width:36px;height:36px;color:#8A5F00"></x-icon><h3 style="font-size:28px;">Tracks the shift</h3></div><p class="ctext" style="font-size:24px;">Attach rate and recurring share measure solution selling, not volume.</p></div>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>The sales head sees the pipeline the way CNL wants to manage it: by solution attach and recurring share, not just revenue. The heatmap shows where opportunities are going stale, and any deal can be reassigned or overridden in one click, with the reason logged.</aside>
+</section>
+<section id="proto-workflow" class="">
+<div class="head"><p class="eyebrow">Point 4 · Prototype design</p><h2>Fits today’s workflow, scales without headcount</h2></div>
+<div class="grid2" style="flex:1;">
+<div class="card blue" style="gap:22px;">
+<h3>No new tool on day 1</h3>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Database" style="width:36px;height:36px;color:#2F5D8A;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">Existing CRM.</b> Opportunities land as CRM tasks; no CRM yet? A shared Google Sheet.</p></div>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Chat" style="width:36px;height:36px;color:#2F5D8A;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">Daily digest.</b> Each rep gets their top 5 on WhatsApp or email at 9 am.</p></div>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Globe" style="width:36px;height:36px;color:#2F5D8A;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">Ckart banners.</b> Self-serve accounts see the missing item as an offer at login.</p></div>
+</div>
+<div class="card hl" style="gap:22px;">
+<h3>Scales without headcount</h3>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Lightning" style="width:36px;height:36px;color:#8A5F00;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">Machine finds and ranks.</b> Discovery and prioritisation run nightly, for every account.</p></div>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Cloud" style="width:36px;height:36px;color:#8A5F00;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">Long tail goes digital.</b> Small accounts get Ckart offers, not sales calls.</p></div>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Users" style="width:36px;height:36px;color:#8A5F00;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">People on big deals only.</b> Reps work the top-ranked, high-value solution deals.</p></div>
+<div style="display:flex;gap:16px;align-items:flex-start;"><x-icon name="Settings" style="width:36px;height:36px;color:#8A5F00;flex-shrink:0;"></x-icon><p class="ctext"><b style="color:#22211F;">+1,000 SKUs = rows, not reps.</b> Tag each SKU’s solution role in the taxonomy; no new hires.</p></div>
+</div>
+</div>
+<div class="card" style="flex-direction:row;align-items:center;gap:24px;padding:20px 32px;">
+<p class="tag dark">Planned stack</p>
+<p class="mono">Python (pandas, implicit, mlxtend, LightGBM, SHAP) · FastAPI · React / Streamlit</p>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Adoption is the usual failure point, so on day one nothing new is installed: opportunities show up in the CRM, a WhatsApp digest and Ckart. Growth comes from the machine and from Ckart, not from hiring. A new brand or 1,000 new SKUs means tagging rows in the taxonomy.</aside>
+</section>
+<section id="pilot-design" class="dark">
+<div class="head"><p class="eyebrow">Point 5 · Prove it works</p><h2>A 6-month controlled pilot</h2></div>
+<p style="color:#F4F1EA;">2 divisions × 1 region · ~400 accounts randomised, stratified by account type and revenue band</p>
+<div class="row" style="align-items:stretch;">
+<div class="card grow" style="background:#F0B323;border-color:#F0B323;">
+<p class="tag dark">Treatment</p>
+<div style="display:flex;align-items:baseline;gap:20px;"><p class="big" style="color:#22211F;">200</p><p class="big-label" style="color:#22211F;">accounts get Account Brain</p></div>
+<p class="ctext" style="color:#22211F;">Top-5 lists, why-cards, routing with SLA timers, Ckart offers</p>
+</div>
+<div style="display:flex;align-items:center;"><p style="font-size:40px;font-weight:700;color:#F4F1EA;">vs</p></div>
+<div class="card grow">
+<p class="tag" style="background:#45423C;color:#F4F1EA;">Control</p>
+<div style="display:flex;align-items:baseline;gap:20px;"><p class="big" style="color:#F4F1EA;">200</p><p class="big-label" style="color:#C9C3B6;">accounts, business as usual</p></div>
+<p class="ctext">Same reps, same targets, no recommendations shown</p>
+</div>
+</div>
+<div style="display:flex;gap:12px;">
+<div class="card" style="flex:1;padding:16px;gap:4px;"><p style="font-size:28px;line-height:1.4;font-weight:700;color:#F0B323;">M1 · Setup & data</p><p style="font-size:24px;line-height:1.4;color:#C9C3B6;">Data + models live</p></div>
+<div class="card" style="flex:1;padding:16px;gap:4px;background:#F0B323;border-color:#F0B323;"><p style="font-size:28px;line-height:1.4;font-weight:700;color:#22211F;">M2 · Adoption gate</p><p style="font-size:24px;line-height:1.4;color:#22211F;">≥60% reps act weekly</p></div>
+<div class="card" style="flex:1.6;padding:16px;gap:4px;background:#F0B323;border-color:#F0B323;"><p style="font-size:28px;line-height:1.4;font-weight:700;color:#22211F;">M3–M4 · Run + scale gate</p><p style="font-size:24px;line-height:1.4;color:#22211F;">Scale if uplift p&lt;0.1 and acceptance ≥25%; stop if &lt;15%</p></div>
+<div class="card" style="flex:1.6;padding:16px;gap:4px;"><p style="font-size:28px;line-height:1.4;font-weight:700;color:#F0B323;">M5–M6 · Extend & business case</p><p style="font-size:24px;line-height:1.4;color:#C9C3B6;">More accounts; full roll-out case for all divisions</p></div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>We prove it with a randomised pilot, not a before-and-after story. Four hundred accounts in two divisions and one region are split evenly, stratified so both arms look alike. Two gold gates decide continuation: adoption in month 2, and scale or stop in month 4.</aside>
+</section>
+<section id="pilot-kpis" class="">
+<div class="head"><p class="eyebrow">Point 5 · Prove it works</p><h2>What we measure, and how we attribute it</h2></div>
+<div class="row" style="gap:40px; align-items:flex-start;">
+<div class="grow">
+<table style="border-collapse:collapse;">
+<tr class="head-row"><th style="text-align:left; padding:14px 18px; width:430px;">Metric</th><th style="text-align:left; padding:14px 18px; width:230px;">Covers</th><th style="text-align:left; padding:14px 18px;">Target (assumption)</th></tr>
+<tr style="background:#FFF3D1;"><td style="padding:14px 18px;"><b>Revenue per account</b> (primary)</td><td style="padding:14px 18px;">All four</td><td style="padding:14px 18px;"><b>+8–12% vs control</b></td></tr>
+<tr><td style="padding:14px 18px;">Categories per account</td><td style="padding:14px 18px;">Cross-sell</td><td style="padding:14px 18px;">+1 category</td></tr>
+<tr class="band"><td style="padding:14px 18px;">Solution deals &amp; attach rate</td><td style="padding:14px 18px;">Solution</td><td style="padding:14px 18px;">2× control attach rate</td></tr>
+<tr><td style="padding:14px 18px;">Recurring revenue share</td><td style="padding:14px 18px;">Recurring</td><td style="padding:14px 18px;">+3 pts (AMC, licences)</td></tr>
+<tr class="band"><td style="padding:14px 18px;">Recommendation acceptance</td><td style="padding:14px 18px;">Adoption</td><td style="padding:14px 18px;">≥30% of shown</td></tr>
+<tr><td style="padding:14px 18px;">Time to first action</td><td style="padding:14px 18px;">Adoption</td><td style="padding:14px 18px;">≤3 working days</td></tr>
+<tr class="band"><td style="padding:14px 18px;">SLA breach rate</td><td style="padding:14px 18px;">Adoption</td><td style="padding:14px 18px;">&lt;15% of opportunities</td></tr>
+</table>
+</div>
+<div class="card blue" style="width:500px; gap:18px;">
+<div class="row" style="gap:14px; align-items:center;"><x-icon name="Chart" style="width:36px;height:36px;color:#2F5D8A"></x-icon><h3>Attribution</h3></div>
+<p class="ctext"><b>Difference-in-differences:</b> change in treatment accounts minus change in control accounts over the same 6 months.</p>
+<p class="ctext"><b>Direct match:</b> each won opportunity tied to invoice lines (account + SKU, 90 days).</p>
+<p class="ctext">~400 accounts, randomised within type and revenue band.</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Revenue per account is the one number we are judged on; the others tell us why it moved: more categories, more solution deals, more recurring revenue, and whether reps actually used the engine. Every target is an assumption we will test, not a promise. Attribution uses a randomised control group, so seasonality and market growth cancel out, and each won deal is also matched to its invoice lines.</aside>
+</section>
+<section id="pilot-gates" class="alt">
+<div class="head"><p class="eyebrow">Point 5 · Prove it works</p><h2>When we scale, and when we stop</h2></div>
+<div class="row" style="gap:40px; align-items:flex-start;">
+<div class="col" style="width:740px; gap:20px;">
+<div class="card" style="padding:24px 28px;">
+<h3>Month 2 · Data and adoption</h3>
+<p class="ctext">Continue if ≥60% of treatment reps act on a recommendation every week and account data passes the quality check.</p>
+</div>
+<div class="card hl" style="padding:24px 28px;">
+<h3>Month 4 · Scale or stop</h3>
+<p class="ctext"><b style="color:#2E7D32;">Scale (green):</b> uplift significant at p&lt;0.1 and acceptance ≥25%.</p>
+<p class="ctext"><b style="color:#B3261E;">Stop or rework (red):</b> acceptance &lt;15% or no uplift.</p>
+</div>
+<div class="card blue" style="padding:24px 28px;">
+<h3>Month 6 · Business case</h3>
+<p class="ctext">Full ROI case → roll out to all divisions.</p>
+</div>
+</div>
+<div class="grow">
+<table style="border-collapse:collapse;">
+<tr class="head-row"><th style="text-align:left; padding:14px 18px; width:290px;">Risk</th><th style="text-align:left; padding:14px 18px;">Mitigation</th></tr>
+<tr><td style="padding:14px 18px; vertical-align:top;"><b>Dirty or missing data</b></td><td style="padding:14px 18px;">GSTIN account master, fuzzy-match review queue, quality score per account</td></tr>
+<tr class="band"><td style="padding:14px 18px; vertical-align:top;"><b>Reps ignore it</b></td><td style="padding:14px 18px;">Credit split, incentive on accepted deals, a 5-item daily list</td></tr>
+<tr><td style="padding:14px 18px; vertical-align:top;"><b>Channel conflict</b></td><td style="padding:14px 18px;">Reseller-owned end customers routed via the reseller</td></tr>
+<tr class="band"><td style="padding:14px 18px; vertical-align:top;"><b>Bias to big accounts</b></td><td style="padding:14px 18px;">Exploration quota: share of slots for long-tail accounts</td></tr>
+<tr><td style="padding:14px 18px; vertical-align:top;"><b>DPDP compliance</b></td><td style="padding:14px 18px;">Consent notice, sales-only purpose, minimal contact data</td></tr>
+</table>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>We commit in advance to the numbers that would make us stop, so the pilot cannot drift on goodwill. Month 2 checks that reps use it, month 4 decides scale or stop on measured uplift, and month 6 builds the case for every division. The risks on the right are the ones that usually kill sales tools, and each has a concrete counter-measure built into the design.</aside>
+</section>
+<section id="regulatory" class="" style="gap:32px;">
+<div class="head"><p class="eyebrow">Regulatory fit</p><h2>Built for India’s DPDP Act, 2023</h2></div>
+<div class="grid4" style="gap:24px;">
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Consent &amp; notice</h3><p class="ctext">Plain-language notice and consent for contact-person data; withdraw any time.</p></div>
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Purpose limited</h3><p class="ctext">Used for B2B sales and service only; never sold or reused.</p></div>
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Data minimised</h3><p class="ctext">Firm data is mostly not personal; per contact only name, role, work phone.</p></div>
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Retention &amp; erasure</h3><p class="ctext">Contact deleted on withdrawal or when no longer needed; erasure logged.</p></div>
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Security &amp; breach</h3><p class="ctext">Encryption, role-based access, 1-year logs; Board report within 72 h.</p></div>
+<div class="card" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Hosted in India</h3><p class="ctext">Indian cloud region by design; the Act does not mandate it.</p></div>
+<div class="card hl" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Humans decide</h3><p class="ctext">Engine suggests, a person decides; every pick carries a why card.</p></div>
+<div class="card hl" style="padding:22px 24px; gap:10px;"><h3 style="font-size:30px;">Audit log</h3><p class="ctext">Every routing, reassignment and override logged: who, when, why.</p></div>
+</div>
+<p class="note">GST data feeds only a firm-level turnover band. Rules notified 14 Nov 2025; core duties apply after 18 months (≈ May 2027), so the pilot complies early. Source: DPDP Act 2023 (India Code), DPDP Rules 2025 (PIB/MeitY).</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Most of what Account Brain uses is firm-level B2B data, which is not personal data under the DPDP Act. The personal part is small, the names and work numbers of contact people, and we treat it by the book: notice and consent, sales-only purpose, minimal fields, erasure, safeguards and 72-hour breach reporting. The Rules’ core duties apply from about May 2027, so building them in now means the pilot is compliant before it has to be.</aside>
+</section>
+<section id="roadmap" class="dark">
+<div class="head"><p class="eyebrow">Roadmap</p><h2>Roadmap and expected impact</h2></div>
+<div class="grid3">
+<div class="card" style="padding:28px;">
+<p class="tag" style="background:#F0B323; color:#22211F;">0–6 months</p>
+<h3>Prove it</h3>
+<p class="ctext">2 divisions × 1 region, ~400 accounts, treatment vs control.</p>
+<p class="ctext">Surveillance template first (Matrix Comsec).</p>
+<p class="ctext">Exit: gate results + business case.</p>
+</div>
+<div class="card" style="padding:28px;">
+<p class="tag" style="background:#F0B323; color:#22211F;">6–12 months</p>
+<h3>Roll out</h3>
+<p class="ctext">All divisions, all regions.</p>
+<p class="ctext">Ckart self-serve offers for long-tail accounts.</p>
+<p class="ctext">Weekly retraining on won and lost deals.</p>
+</div>
+<div class="card" style="padding:28px;">
+<p class="tag" style="background:#F0B323; color:#22211F;">12–24 months</p>
+<h3>Solution partner</h3>
+<p class="ctext">Solution desk takes on SI projects.</p>
+<p class="ctext">Recurring catalogue: AMC, licences, managed services.</p>
+<p class="ctext">Co-sell with vendor partners.</p>
+</div>
+</div>
+<div class="card" style="border-color:#F0B323; padding:28px 32px;">
+<div class="row" style="gap:48px; align-items:center;">
+<div class="col" style="gap:10px; width:760px;">
+<p class="tag" style="background:#F0B323; color:#22211F;">Expected impact · illustrative</p>
+<p class="big" style="font-size:56px;">8% × revenue in scope</p>
+</div>
+<p class="ctext grow">e.g. on ₹500 Cr of in-scope revenue → ~₹40 Cr a year. Base: CNL FY25 revenue ≈ ₹1,770 Cr. Not a forecast.</p>
+</div>
+</div>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>The roadmap only expands after the pilot earns it: first prove uplift in two divisions, then roll out with Ckart serving the long tail, then grow the solution desk into SI projects and recurring services. We deliberately express impact as a formula: 8% on whatever revenue is in scope. The ₹40 Cr figure is an illustration on ₹500 Cr, not a forecast of CNL’s numbers.</aside>
+</section>
+<section id="sources" class="">
+<div class="head"><p class="eyebrow">Sources</p><h2>Sources and assumptions</h2></div>
+<div class="grid2" style="gap:48px;">
+<div class="col" style="gap:10px;">
+<h3>CNL facts</h3>
+<p style="font-size:24px;"><b>CNL Annual Report FY2024-25</b> · <a href="https://archives.nseindia.com/annual_reports/AR_28506_CREATIVE_2024_2025_A_45596900_04092025220517.pdf">archives.nseindia.com</a></p>
+<p style="font-size:24px;"><b>CNL × Matrix Comsec media release, Nov 2025</b> · <a href="https://nsearchives.nseindia.com/corporate/CREATIVE_03112025134912_Media_Release_CNL_Matrix.pdf">nsearchives.nseindia.com</a></p>
+<p style="font-size:24px;"><b>Digital Terminal interview, CMD Ketan Patel, 2026</b> · <a href="https://digitalterminal.in/interview/our-distribution-strategy-in-2026-is-evolving-from-traditional-product-distribution-to-a-more-solution-driven-model">digitalterminal.in</a></p>
+<p style="font-size:24px;"><b>Simply Wall St, CNL FY2025 earnings</b> · <a href="https://simplywall.st/stocks/in/capital-goods/nse-creative/creative-newtech-shares/news/creative-newtech-full-year-2025-earnings-eps-3218-vs-3259-in">simplywall.st</a></p>
+<p style="font-size:24px;"><b>Q4 FY24 earnings call transcript (Ckart)</b> · <a href="https://in.marketscreener.com/quote/stock/CREATIVE-NEWTECH-LIMITED-34571742/news/Transcript-Creative-Newtech-Limited-Q4-2024-Earnings-Call-May-17-2024-46762123">in.marketscreener.com</a></p>
+</div>
+<div class="col" style="gap:10px;">
+<h3>Regulation</h3>
+<p style="font-size:24px;"><b>Digital Personal Data Protection Act, 2023</b> · <a href="https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf">indiacode.nic.in</a></p>
+<p style="font-size:24px;"><b>DPDP Rules, 2025 (PIB/MeitY, Nov 2025)</b> · <a href="https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf">static.pib.gov.in</a></p>
+<h3>Methods</h3>
+<p style="font-size:24px;">Hu, Koren &amp; Volinsky (2008). Collaborative filtering for implicit feedback datasets. IEEE ICDM.</p>
+<p style="font-size:24px;">Han, Pei &amp; Yin (2000). Mining frequent patterns without candidate generation. ACM SIGMOD.</p>
+<p style="font-size:24px;">Ke et al. (2017). LightGBM: a highly efficient gradient boosting decision tree. NeurIPS.</p>
+<p style="font-size:24px;">Lundberg &amp; Lee (2017). A unified approach to interpreting model predictions. NeurIPS.</p>
+</div>
+</div>
+<p class="note">All account data in this deck is synthetic; all targets are assumptions to validate in the pilot.</p>
+<div class="footer"><p class="ftext">CNL Account Brain · Problem Statement 1</p><p class="ftext pnum"></p></div>
+<aside>Every CNL fact in the deck traces to a public filing, interview or earnings call listed here, and the regulatory slide traces to the official Act and the notified Rules. The four methods are standard, peer-reviewed techniques, chosen because they work on sparse B2B data and stay explainable. Everything about individual accounts is synthetic, and every target is an assumption the pilot will test.</aside>
+</section>
+</body></html>

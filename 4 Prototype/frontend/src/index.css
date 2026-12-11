@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Deck colour language: navy ink, CNL blue, owned green, gap amber, light panels. */
+:root {
+  --background: #f5f6f8;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #e6edfc;
+  --secondary-foreground: #1e3a8a;
+  --muted: #eef0f3;
+  --muted-foreground: #556070;
+  --accent: #eaeef4;
+  --accent-foreground: #1f2937;
+  --destructive: #b91c1c;
+  --border: #e1e5eb;
+  --input: #cfd5de;
+  --ring: #1d4ed8;
+
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-panel: #e3f7e9;
+  --success-ink: #14532d;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-panel: #fdf1d3;
+  --warning-ink: #7c2d12;
+  --info-panel: #dfe9fd;
+  --info-ink: #1e3a8a;
+  --stage-early: #1d4ed8;
+  --stage-mid: #60a5fa;
+  --stage-late: #b45309;
+
+  --nav: #1f2937;
+  --nav-foreground: #d7dce4;
+  --nav-active: #ffffff;
+
+  --chart-1: #1d4ed8;
+  --chart-2: #15803d;
+  --chart-3: #b45309;
+  --chart-4: #64748b;
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #10151e;
+  --foreground: #e4e8ee;
+  --card: #18202c;
+  --card-foreground: #e4e8ee;
+  --popover: #1c2532;
+  --popover-foreground: #e4e8ee;
+  --primary: #86a2ff;
+  --primary-foreground: #0d1630;
+  --secondary: #1f2c4a;
+  --secondary-foreground: #c9d6ff;
+  --muted: #202a38;
+  --muted-foreground: #9ca6b4;
+  --accent: #243042;
+  --accent-foreground: #e4e8ee;
+  --destructive: #f87171;
+  --border: #2a3444;
+  --input: #364254;
+  --ring: #86a2ff;
+
+  --success: #4fcf7f;
+  --success-foreground: #062a14;
+  --success-panel: #14301f;
+  --success-ink: #a7efc0;
+  --warning: #f0a548;
+  --warning-foreground: #2b1600;
+  --warning-panel: #35260f;
+  --warning-ink: #fbd38d;
+  --info-panel: #1a2747;
+  --info-ink: #c9d6ff;
+  --stage-early: #2f56d0;
+  --stage-mid: #3d6aa6;
+  --stage-late: #a8560f;
+
+  --nav: #0b1018;
+  --nav-foreground: #b6bfcc;
+  --nav-active: #ffffff;
+
+  --chart-1: #86a2ff;
+  --chart-2: #4fcf7f;
+  --chart-3: #f0a548;
+  --chart-4: #8a96a8;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Telugu",
+    "Kohinoor Telugu", "Telugu Sangam MN", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-panel: var(--success-panel);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-panel: var(--warning-panel);
+  --color-warning-ink: var(--warning-ink);
+  --color-info-panel: var(--info-panel);
+  --color-info-ink: var(--info-ink);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-nav-active: var(--nav-active);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss02";
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Money and counts line up in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* SLA chevrons, drawn like deck slide 10. */
+.chevron {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+.chevron:first-child {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,504 @@
+<section>
+<h2>1. The problem and CNL in 2 minutes</h2>
+
+<div class="plain"><b>In plain words:</b> CNL makes very good money when it sells its own brands and services, and very thin money when it just moves boxes for other companies. Most of its sales are box sales. The challenge asks us to grow how much each business customer buys from CNL, and to push those customers towards complete solutions (cameras <i>plus</i> recorder, cabling, maintenance, monitoring) instead of single boxes. The catch: CNL cannot see a customer's full wallet, because each division keeps its own customer list. One company looks like two or three different customers.</div>
+
+<h3>1.1 What Problem Statement 1 asks</h3>
+<p>Title: <b>"Beyond Distribution: Growing wallet share and solution selling across the customer network."</b> The ask is to design a mechanism that increases revenue per B2B customer and moves CNL toward integrated solutions. The statement lists five required points:</p>
+<ol>
+<li><b>Model the data</b>: how customers, products, sites and transactions are joined up.</li>
+<li><b>Detect the opportunity</b>: find what each customer should buy next.</li>
+<li><b>Capture and route to action</b>: get each opportunity to the right person with a deadline.</li>
+<li><b>Build a working prototype.</b></li>
+<li><b>Prove it works</b>: 6-month pilot metrics, attribution, a scale/stop rule, and risks.</li>
+</ol>
+<p><b>Judging criteria:</b> accuracy and feasibility, use of data, explainability, regulatory fit, scalability, and clarity of presentation. The CMD's award goes to exceptional innovation and a highly scalable idea.</p>
+
+<h3>1.2 CNL facts we are allowed to quote (all verified)</h3>
+<table>
+<thead><tr><th>Fact</th><th>Number</th><th>Source (as verified in fact_check)</th></tr></thead>
+<tbody>
+<tr><td>FY26 segment result on revenue: Brand Business vs Market Entry</td><td><b>33.2% vs 3.8%</b> <span class="tag real">REAL</span></td><td>FY26 audited results, consolidated segment table (Brand 12,629.19 / 38,085.50 lakh; Market Entry 8,728.72 / 2,31,891.75 lakh)</td></tr>
+<tr><td>FY26 Market Entry revenue</td><td><b>₹2,318.92 Cr</b> <span class="tag real">REAL</span></td><td>Same table (2,31,891.75 lakh)</td></tr>
+<tr><td>Costs <i>below</i> the segment results</td><td>₹111.15 Cr unallocable cost, ₹20.66 Cr finance cost <span class="tag real">REAL</span></td><td>Same table</td></tr>
+<tr><td>Gross margin, Q2 FY27 vs Q2 FY26</td><td><b>11.34% vs 7.90%</b> <span class="tag real">REAL</span></td><td>Q2 FY27 investor presentation, p.8</td></tr>
+<tr><td>Brand share of revenue, H1 FY27 vs H1 FY26</td><td><b>17.37% vs 14.20%</b> <span class="tag real">REAL</span></td><td>Q2 FY27 investor presentation, p.18</td></tr>
+<tr><td>Channel partners / products</td><td><b>10,000+ partners, 5,000+ products</b> <span class="tag real">REAL</span></td><td>Q1 FY26 investor presentation (Aug 2025)</td></tr>
+<tr><td>Zicom (security-as-a-service, 24×7 monitoring) and Infinova</td><td>"proposed" acquisitions <span class="tag real">REAL</span></td><td>Exchange disclosures (Zicom 4 Nov 2026, Infinova 13 Jul 2026)</td></tr>
+<tr><td>ERP</td><td>Moved to Microsoft ERP (Business Central) in FY26, disclosed on the May 2026 call <span class="tag real">REAL</span></td><td>Q4 FY26 call, 15 May 2026</td></tr>
+<tr><td>Credit rating rationale</td><td>CRISIL, Aug 2026 <span class="tag real">REAL</span></td><td>CRISIL rationale 6 Aug 2026</td></tr>
+<tr><td>DPDP Act: core duties</td><td>from 13 May 2027 <span class="tag real">REAL</span></td><td>DPDP Rules 2025, 18-month tranche</td></tr>
+<tr><td>MeitY AI Governance Guidelines</td><td>Nov 2025 (voluntary) <span class="tag real">REAL</span></td><td>PIB release, 5 Nov 2025</td></tr>
+<tr><td>STQC</td><td>Every new internet-connected CCTV camera sale must be STQC-certified (non-certified sale barred from 1 Apr 2026) <span class="tag real">REAL</span></td><td>Press (PTI and others); Q2 FY27 IP calls Matrix and Sparsh "STQC-approved"</td></tr>
+</tbody>
+</table>
+
+<div class="trap"><b>Careful:</b> 33.2% is a <i>segment result</i> (after segment costs, before ₹111.15 Cr unallocable and ₹20.66 Cr finance cost), not a gross margin. Never say "202 employees" (keep it out entirely unless you name the FY26 annual report as its source; other public figures say 350+). Zicom and Infinova are <i>proposed</i>, not completed. The ERP "moved in FY26", not "went live May 2026". Any "1 pp of revenue moved to brands ≈ ₹7.9 Cr" claim must say "at average segment margins".</div>
+
+<h3>1.3 Why wallet share is hidden: three divisions, three customer lists</h3>
+<p>CNL sells through three business lines, and each keeps its own customer master in the ERP (in our model: one Business Central "company" per division):</p>
+<ul>
+<li><b>Market Entry</b> (the channel / distribution business: other brands' boxes sold through partners). In the prototype its records are prefixed <code>ME-</code>.</li>
+<li><b>Brand Business</b> (CNL's own and exclusive brands, where the 33.2% segment result comes from). Prefix <code>BR-</code>.</li>
+<li><b>Enterprise</b> (direct projects for large customers). Prefix <code>EN-</code>.</li>
+</ul>
+<p>So "Sai Secure Systems Pvt Ltd" can exist as customer C00001 in Market Entry, as "M/s Sai Secure Systems" in Brand, and as "SAI SECURE SYS PVT LTD" in Enterprise. Each team sees only its slice. If Sai buys cameras from one team, nobody else notices the site still needs cabling or a maintenance contract. With 10,000+ partners, nobody can check every account by hand. That is the gap GapSense closes.</p>
+
+<div class="say"><b>Say to the judges:</b> "CNL earns 33.2% on brands and 3.8% on boxes, but each division sees only its own slice of a customer. GapSense joins the slices, spots what is missing, and puts the most profitable next step in one seller's hands with a deadline."</div>
+
+<div class="qa">
+<p class="q">Q: Why focus on wallet share rather than new customers?</p>
+<p class="a">A: The problem statement asks for revenue per B2B customer and solution selling. CNL already has 10,000+ partners; the cheapest growth is selling the missing parts of solutions they already buy, especially brand and service lines, which earn far more than box sales (33.2% vs 3.8% segment result).</p>
+<p class="q">Q: Is 33.2% your margin assumption for the business case?</p>
+<p class="a">A: No. 33.2% is CNL's audited FY26 Brand segment result. Our business case uses its own labelled assumptions (6.5% channel, 10% solution, 2.5% enterprise gross margin). The 28% Honeywell cabling margin in the demo is a catalogue assumption.</p>
+<p class="q">Q: Did you use any CNL internal data?</p>
+<p class="a">A: No. CNL facts come from public filings. The prototype runs on a synthetic CNL-shaped world, and accuracy is tested on a real public dataset (UCI Online Retail II). We say so on every screen.</p>
+<p class="q">Q: Does the ERP change matter for you?</p>
+<p class="a">A: Yes, in our favour. CNL moved to Microsoft Business Central in FY26. Our adapter reads Business Central API v2.0-shaped data (customers with gstRegistrationNo and panNo, sales invoices), so production is the same mapping over live BC OData.</p>
+</div>
+</section>
+
+<section>
+<h2>2. The big picture</h2>
+
+<div class="plain"><b>In plain words:</b> GapSense is five steps in a row. <b>Join</b> the scattered customer records into one account per company. <b>Spot</b> what each account is missing. <b>Rank</b> the findings by real profit per day of cash tied up, after safety checks. <b>Route</b> each one to a single owner with a deadline. <b>Prove</b> it works with real data, a sealed blind test, and a pilot with a control group.</div>
+
+<svg viewBox="0 0 680 150" width="680" height="150" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+<g font-size="13" text-anchor="middle">
+<rect x="5" y="20" width="120" height="60" rx="8" fill="#1f3a8a"/><text x="65" y="47" fill="#fff" font-weight="bold">1 JOIN</text><text x="65" y="66" fill="#fff" font-size="11">one account/company</text>
+<rect x="140" y="20" width="120" height="60" rx="8" fill="#1f3a8a"/><text x="200" y="47" fill="#fff" font-weight="bold">2 SPOT</text><text x="200" y="66" fill="#fff" font-size="11">3 engines</text>
+<rect x="275" y="20" width="120" height="60" rx="8" fill="#1f3a8a"/><text x="335" y="47" fill="#fff" font-weight="bold">3 RANK</text><text x="335" y="66" fill="#fff" font-size="11">₹ profit per day</text>
+<rect x="410" y="20" width="120" height="60" rx="8" fill="#1f3a8a"/><text x="470" y="47" fill="#fff" font-weight="bold">4 ROUTE</text><text x="470" y="66" fill="#fff" font-size="11">owner + SLA</text>
+<rect x="545" y="20" width="130" height="60" rx="8" fill="#f59e0b"/><text x="610" y="47" fill="#111" font-weight="bold">5 PROVE</text><text x="610" y="66" fill="#111" font-size="11">backtest + pilot</text>
+<g fill="#111" font-size="16"><text x="132" y="55">›</text><text x="267" y="55">›</text><text x="402" y="55">›</text><text x="537" y="55">›</text></g>
+<g font-size="11" fill="#111">
+<rect x="5" y="95" width="120" height="40" rx="6" fill="#e8eefc"/><text x="65" y="112">Ask 1</text><text x="65" y="127">Model the data</text>
+<rect x="140" y="95" width="120" height="40" rx="6" fill="#e8eefc"/><text x="200" y="112">Ask 2</text><text x="200" y="127">Detect opportunity</text>
+<rect x="275" y="95" width="255" height="40" rx="6" fill="#e8eefc"/><text x="402" y="112">Ask 3</text><text x="402" y="127">Capture and route to action</text>
+<rect x="545" y="95" width="130" height="40" rx="6" fill="#e8eefc"/><text x="610" y="112">Asks 4 + 5</text><text x="610" y="127">Prototype, proof</text>
+</g></g>
+</svg>
+
+<h3>2.1 The five steps, one paragraph each</h3>
+<p><b>Join (Ask 1, model the data).</b> Every division customer record is linked to one <i>party</i> (legal entity). The key is the PAN, which is embedded inside every GSTIN (characters 3–12). Same GSTIN means the same registration; same PAN means the same company; records with no usable tax ID are matched on name and PIN code with a Fellegi–Sunter probability model; anything uncertain goes to a human data steward. Result on the synthetic world: 98.4% of 6,754 records joined without a person <span class="tag syn">SYNTHETIC</span>.</p>
+<p><b>Spot (Ask 2, detect the opportunity).</b> Three engines read the joined data. Engine 1 (<b>cross-sell</b>) predicts which never-bought product category an account is likely to buy next (item-kNN / EASE, tuned on a validation window). Engine 2 (<b>solution gaps</b>) checks each site against a solution template (surveillance has 9 components) and sizes the missing parts from site facts. Engine 3 (<b>renewals</b>) finds licences and AMCs coming due, warranty-end AMC offers and STQC replacement quotes.</p>
+<p><b>Rank (Ask 3, first half).</b> Safety checks first (credit, stock, partner authorisation, STQC, competing brands, discount floor, Finance kill switch); a held card keeps its reason code. Then <code>priority = probability × (gross profit − cost of cash) ÷ days the cash is tied up</code>, in ₹ per day. (Covered in detail in Part 2.)</p>
+<p><b>Route (Ask 3, second half).</b> Each card gets one owner, a reason and a business-day deadline: T+0 created, T+1 accept or reject with reason, T+2 first contact, T+3 nudge copied to branch head, T+7 moved to the Solution Lead or sales head, T+30 stale. Division clashes merge into one opportunity with credited contributors. Registered partner projects: partner first.</p>
+<p><b>Prove (Asks 4 and 5).</b> The prototype runs end to end. Accuracy is tested offline on real public data (UCI Online Retail II, +105% precision@10 vs best-sellers with EASE) and on a sealed blind test in the synthetic world. Real causal lift is measured only by a randomised 6-month pilot with a 20% holdout.</p>
+
+<h3>2.2 End-to-end data flow</h3>
+<pre class="formula">Business Central-shaped JSON (one company per division: ME / BR / EN)
+   customers.json (number, displayName, gstRegistrationNo, panNo, postalCode)
+   items.json, salesInvoices.json (lines: lineObjectNumber, quantity, amountExcludingTax)
+        │  erp.ingest_bc  (validates each record; bad rows rejected with a reason)
+        ▼
+source_account (src_id = division code + BC customer no., raw name, raw GSTIN, raw PAN, PIN)
+transaction_line (src_id, sku, date, qty, value, gross_margin = value − qty × unit cost)
+        │  ids.resolve   T0 GSTIN → T1 PAN → T2 Fellegi–Sunter → steward queue
+        ▼
+party (opaque P000001…), registration (GSTIN per state), site, project, installed_base, subscription
+        │  erp.propagate_party_ids  (copies party_id onto every invoice line)
+        ▼
+engines.cross_sell + engines.solution_gaps + engines.renewals  → candidate dicts
+        │  rank (safety checks, priority) → routing (merge, holdout, owner, SLA)
+        ▼
+recommendation_log (the "cards") → seller digest, dashboard, Account 360, WhatsApp mock</pre>
+
+<h3>2.3 What "synthetic world" means</h3>
+<p>We have no CNL internal data. So <code>synth.py</code> generates a CNL-shaped world from a fixed random seed: <b>seed 42</b>, "today" = <b>as_of 8 Dec 2026</b>, with 730 days of invoice history (8 Dec 2024 to 7 Dec 2026, read from the DB). Same seed, same world, every time. Contents <span class="tag syn">SYNTHETIC</span>:</p>
+<ul>
+<li>3,000 accounts = <b>2,547 partners + 453 enterprises</b> (754 proprietorships), 420 SKUs in 22 categories, 600 projects, 161,615 invoice lines.</li>
+<li>6,754 division customer records (2,949 Market Entry, 2,117 Brand, 1,688 Enterprise; counted in the DB).</li>
+<li>Volumes and mixes are illustrative planning values, <i>not</i> calibrated to CNL.</li>
+</ul>
+<p><b>What was planted, and why.</b> To test whether the engines find real signal, the generator hides known answers in the data:</p>
+<ul>
+<li>Four true buying patterns "A then B after a lag": camera buyers → Honeywell cabling (P = 0.50, 20–120 days), camera → recorder (0.60), workstation → Kaspersky (0.45), workstation → flash storage (0.40).</li>
+<li>A repeat pattern: Honeywell filter re-buys every ~180 days.</li>
+<li>Solution gaps: 40+ camera projects with no AMC (65 of them in the test).</li>
+<li>Decoys (a "whale" buying one pair 400 times, a March-only pair, a West Bengal-only pair). Decoys are <i>not</i> in the deck: the code review showed the decoy measure cannot tell a fooled model from best-sellers.</li>
+<li>Identity noise: duplicate customer cards (6% of parties) with name noise, mistyped GSTINs, PAN-only and no-tax-ID records. Sai Secure Systems' Brand record is a deliberate GSTIN typo.</li>
+</ul>
+<p><b>Sealed truth.</b> Before any model reads the world, the planted answers are written to <code>truth.sealed.json</code> and its SHA-256 hash is recorded (<code>a8b58c9d…320baef</code>). The engines never open that file; only the blind-test evaluator does. The hash proves the answers were not edited after seeing the results. The bug-fix rebuild on 11 Dec produced the same hash, so join, UCI and blind-test numbers are unchanged.</p>
+
+<div class="trap"><b>Careful:</b> Never call it "3,000 partners". Never present synthetic numbers as CNL results; they show the machinery works on data shaped like CNL's. Offline results (UCI and blind test) are <i>propensity</i>, not causal uplift; only the pilot's holdout measures uplift.</div>
+
+<div class="say"><b>Say to the judges:</b> "We built a seeded CNL-shaped world, hid known answers in it, sealed those answers with a SHA-256 hash before modelling, and then checked whether the engines found them."</div>
+
+<div class="qa">
+<p class="q">Q: Isn't a synthetic world circular: you plant patterns and then find them?</p>
+<p class="a">A: Partly, which is why it is not our main proof. The real-data evidence is UCI (public UK wholesale data, offline backtest: +105% precision@10 vs best-sellers with EASE, the method the backtest selected; item-kNN +72%). The synthetic test checks plumbing and that the engines beat baselines on planted patterns the baselines miss (Honeywell cabling: GapSense 100%, best-sellers 58%, segment best-sellers 88%).</p>
+<p class="q">Q: Why seed 42 and 8 Dec 2026?</p>
+<p class="a">A: A fixed seed makes every number reproducible; the world rebuilds in about 11 seconds with identical results. 8 Dec 2026 is the "today" of the demo, so all windows (validation, renewals, SLA) are relative to it.</p>
+<p class="q">Q: What does the SHA-256 actually prove?</p>
+<p class="a">A: That the answer key existed, unchanged, before modelling. Anyone can re-hash the file and compare with the recorded digest; any edit changes the hash.</p>
+<p class="q">Q: How would this run on real CNL data?</p>
+<p class="a">A: Same code path: the ERP adapter reads Business Central OData instead of JSON files; everything after <code>source_account</code> and <code>transaction_line</code> is unchanged.</p>
+</div>
+</section>
+
+<section>
+<h2>3. Step 1: Join (identity resolution)</h2>
+
+<div class="plain"><b>In plain words:</b> Before we can say "this customer never bought cabling", we must know that three records in three divisions are the same company. India gives us a gift here: every GST registration number (GSTIN) contains the company's PAN, and a PAN is unique to one legal entity. So we join first on the exact tax IDs, and only fall back to fuzzy name matching when a record has no usable tax ID. When the computer is unsure, a person (the data steward) decides. The computer never guesses silently.</div>
+
+<h3>3.1 The GSTIN: 15 characters</h3>
+<table>
+<thead><tr><th>Positions</th><th>Meaning</th><th>Sai's GSTIN 27AABCS4826M1Z0</th></tr></thead>
+<tbody>
+<tr><td>1–2</td><td>State code (27 = Maharashtra; table in <code>ids.STATES</code>, includes 38 Ladakh, 97 Other Territory, 99 Centre Jurisdiction; 25 and 28 retired)</td><td><code>27</code></td></tr>
+<tr><td>3–12</td><td>The holder's PAN (10 characters)</td><td><code>AABCS4826M</code></td></tr>
+<tr><td>13</td><td>Entity number: count of registrations for this PAN in this state (1–9, then A–Z)</td><td><code>1</code></td></tr>
+<tr><td>14</td><td>'Z' for regular taxpayers (the code deliberately does not force 'Z': TDS/TCS registrations use other letters)</td><td><code>Z</code></td></tr>
+<tr><td>15</td><td>Check character (Luhn mod-36)</td><td><code>0</code></td></tr>
+</tbody>
+</table>
+<p>Validation order in <code>ids.valid_gstin</code>: clean (upper-case, strip spaces, dots, hyphens) → regex <code>^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z][A-Z][0-9A-Z]$</code> → state code in the table → check character matches. A GSTIN that passes can still be cancelled; "active" is a separate check against the GST portal (not built).</p>
+
+<h3>3.2 The PAN: 10 characters, and the 4th character</h3>
+<p>Format: 5 letters, 4 digits, 1 letter (<code>^[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]$</code>). The <b>4th character</b> tells you the holder's constitution (<code>ids.CONSTITUTION</code>):</p>
+<table>
+<thead><tr><th>4th char</th><th>Holder</th><th>4th char</th><th>Holder</th></tr></thead>
+<tbody>
+<tr><td>P</td><td>Individual (e.g. a proprietor)</td><td>A</td><td>Association of persons</td></tr>
+<tr><td>H</td><td>Hindu Undivided Family</td><td>T</td><td>Trust</td></tr>
+<tr><td>C</td><td>Company</td><td>B</td><td>Body of individuals</td></tr>
+<tr><td>F</td><td>Firm / LLP</td><td>L, J, G</td><td>Local authority, artificial juridical person, government</td></tr>
+</tbody>
+</table>
+<p>Sai's PAN <code>AABCS4826M</code>: 4th char <b>C</b> = company. The 5th character is normally the first letter of the name (S for Sai). In the synthetic world, the 4th characters across all 3,000 parties are C 1,556, P 754, F 584, T 50, H 47, A 9 (counted from the DB) <span class="tag syn">SYNTHETIC</span>.</p>
+
+<h3>3.3 The check character: Luhn mod-36, worked by hand</h3>
+<div class="plain"><b>In plain words:</b> The last character is computed from the first 14, like the last digit of a credit card. If someone mistypes one character, the computed check almost never matches, so the typo is caught instantly, without any lookup.</div>
+<pre class="formula">Map 0–9 → 0–9 and A–Z → 10–35.
+For position i = 1..14 (left to right): weight = 1 if i is odd, 2 if i is even.
+p = value × weight;  add (p div 36) + (p mod 36)   [the "digits" of p in base 36]
+check = ALPHABET[(36 − total mod 36) mod 36]</pre>
+<div class="example"><b>Worked example:</b> first 14 characters of Sai's GSTIN, <code>27AABCS4826M1Z</code> (computed with <code>ids.gstin_check_char</code>):
+<table>
+<thead><tr><th>Pos</th><th>Char</th><th>Value</th><th>Weight</th><th>p</th><th>p div 36 + p mod 36</th><th>Running total</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>2</td><td>2</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>2</td><td>7</td><td>7</td><td>2</td><td>14</td><td>14</td><td>16</td></tr>
+<tr><td>3</td><td>A</td><td>10</td><td>1</td><td>10</td><td>10</td><td>26</td></tr>
+<tr><td>4</td><td>A</td><td>10</td><td>2</td><td>20</td><td>20</td><td>46</td></tr>
+<tr><td>5</td><td>B</td><td>11</td><td>1</td><td>11</td><td>11</td><td>57</td></tr>
+<tr><td>6</td><td>C</td><td>12</td><td>2</td><td>24</td><td>24</td><td>81</td></tr>
+<tr><td>7</td><td>S</td><td>28</td><td>1</td><td>28</td><td>28</td><td>109</td></tr>
+<tr><td>8</td><td>4</td><td>4</td><td>2</td><td>8</td><td>8</td><td>117</td></tr>
+<tr><td>9</td><td>8</td><td>8</td><td>1</td><td>8</td><td>8</td><td>125</td></tr>
+<tr><td>10</td><td>2</td><td>2</td><td>2</td><td>4</td><td>4</td><td>129</td></tr>
+<tr><td>11</td><td>6</td><td>6</td><td>1</td><td>6</td><td>6</td><td>135</td></tr>
+<tr><td>12</td><td>M</td><td>22</td><td>2</td><td>44</td><td>1 + 8 = 9</td><td>144</td></tr>
+<tr><td>13</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>145</td></tr>
+<tr><td>14</td><td>Z</td><td>35</td><td>2</td><td>70</td><td>1 + 34 = 35</td><td>180</td></tr>
+</tbody>
+</table>
+Total 180. 180 mod 36 = 0. (36 − 0) mod 36 = 0 → ALPHABET[0] = <b>'0'</b>. The real GSTIN ends in 0, so it is valid.<br>
+<b>The typo:</b> Sai's Brand record has <code>27AABCS4<b>3</b>26M1Z0</code> (the 8 at position 9 typed as 3). Position 9 has weight 1, so the total drops by 5 to 175; 175 mod 36 = 31; (36 − 31) = 5 → the check should be <b>'5'</b>, but the record says '0'. Mismatch: the record is flagged as an invalid GSTIN.</div>
+
+<h3>3.4 Typos are suggested, never auto-fixed</h3>
+<p><code>ids.suggest_gstin_fix</code> tries every single-character substitution (15 positions × 35 alternatives) and every adjacent swap (14), and keeps only candidates that pass all GSTIN checks. For Sai's typo it returns <b>8 valid candidates</b> (computed): <code>27AABCS4326M1Z5</code>, <code>27AABCS4326M6Z0</code>, <code>27AABCS4826M1Z0</code>, <code>27AABCX4326M1Z0</code>, <code>27AABWS4326M1Z0</code>, <code>27AAGCS4326M1Z0</code>, <code>27AUBCS4326M1Z0</code>, <code>27FABCS4326M1Z0</code>. The resolver then keeps only candidates whose embedded PAN already belongs to a known party. Exactly one does: <code>27AABCS4826M1Z0</code> → PAN <code>AABCS4826M</code> → party P000001. That pair goes to the steward queue as "probable typo". It is <b>never auto-applied</b>, because a wrong merge silently mixes two companies' credit and history; a person clicks Merge or Reject.</p>
+<div class="trap"><b>Careful:</b> The check character catches every single-character substitution, but several <i>other</i> valid GSTINs are always one edit away (8 here). That is exactly why we never auto-correct: the checksum tells you <i>that</i> something is wrong, not <i>what</i> the right value is.</div>
+
+<h3>3.5 The tiers</h3>
+<svg viewBox="0 0 680 230" width="680" height="230" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+<g font-size="12">
+<rect x="5" y="90" width="110" height="50" rx="8" fill="#e8eefc"/><text x="60" y="111" text-anchor="middle" fill="#111">6,754 division</text><text x="60" y="127" text-anchor="middle" fill="#111">records</text>
+<rect x="140" y="10" width="260" height="42" rx="8" fill="#1f3a8a"/><text x="150" y="28" fill="#fff" font-weight="bold">T0 same valid GSTIN</text><text x="150" y="44" fill="#fff" font-size="11">exact registration → 5,733 linked</text>
+<rect x="140" y="62" width="260" height="42" rx="8" fill="#1f3a8a"/><text x="150" y="80" fill="#fff" font-weight="bold">T1 same PAN (+ name floor)</text><text x="150" y="96" fill="#fff" font-size="11">same company → 728 linked</text>
+<rect x="140" y="114" width="260" height="42" rx="8" fill="#1f3a8a"/><text x="150" y="132" fill="#fff" font-weight="bold">T2 Fellegi–Sunter (name + PIN)</text><text x="150" y="148" fill="#fff" font-size="11">weight ≥ 7, no rival → 187 linked</text>
+<rect x="140" y="166" width="260" height="42" rx="8" fill="#f59e0b"/><text x="150" y="184" fill="#111" font-weight="bold">Steward queue (a person decides)</text><text x="150" y="200" fill="#111" font-size="11">106 records, 116 candidate pairs</text>
+<g stroke="#111" fill="none"><path d="M115 115 L140 31"/><path d="M115 115 L140 83"/><path d="M115 115 L140 135"/><path d="M115 115 L140 187"/></g>
+<rect x="425" y="40" width="250" height="110" rx="8" fill="#e8eefc"/>
+<text x="435" y="62" fill="#111" font-weight="bold">Result (synthetic)</text>
+<text x="435" y="82" fill="#111">5,733 + 728 + 187 = 6,648 auto</text>
+<text x="435" y="100" fill="#111">= 98.4% of records, no person</text>
+<text x="435" y="118" fill="#111">99.5% of invoice value linked</text>
+<text x="435" y="136" fill="#111">106 wait for steward (1.6%)</text>
+</g>
+</svg>
+
+<h4>T0: same valid GSTIN</h4>
+<p>If the record's GSTIN is valid and already in the <code>registration</code> table, link to that party (score 1.0). A GSTIN identifies one registration, so this is certain.</p>
+<h4>T1: same PAN, with a name-agreement floor</h4>
+<p>The PAN comes from the record's own PAN field if valid, else from characters 3–12 of a valid GSTIN. Same PAN = same legal entity, even across states (one company can hold a GSTIN in each state). The safety floor: the record's normalised name must agree with one of the party's known names (Jaro–Winkler similarity ≥ <b>0.6</b>, or at least one shared distinctive token). If not, it smells like a sister company's PAN keyed by mistake: it becomes a <code>pan_conflict</code> and goes to the steward.</p>
+<h4>T2: Fellegi–Sunter probabilistic matching (only for records without a usable tax ID)</h4>
+<div class="plain"><b>In plain words:</b> For each piece of evidence (how similar the names are, whether the PIN code matches), we ask two questions: "how often does this happen when two records really are the same company?" (m) and "how often does it happen by coincidence between different companies?" (u). Evidence that is common among true matches but rare by chance scores high. We add up the scores. A high total means "same company".</div>
+<p><b>Name normalisation first</b> (<code>normalise_name</code>): upper-case, drop "M/s", "&amp;" → AND, drop legal forms (Pvt Ltd, Limited, LLP, Co…), drop site words (Branch, Unit, Depot…), canonicalise (Systems → SYS, Solutions → SOLN, Sri/Sree → SHRI…), drop a trailing city. All three of Sai's names normalise to <code>SAI SECURE SYS</code> (computed).</p>
+<pre class="formula">Match weight of a level = log2(m / u)
+Name level  (m, u)          weight     PIN level  (m, u)        weight
+exact      (0.60, 0.001)   +9.23      exact      (0.85, 0.02)  +5.41
+close      (0.25, 0.01)    +4.64      district   (0.10, 0.10)   0.00   (same first 3 digits)
+near       (0.10, 0.05)    +1.00      else       (0.05, 0.88)  −4.14
+else       (0.05, 0.94)    −4.23
+close = Jaro–Winkler ≥ 0.94, or token-set ratio ≥ 95 on distinctive tokens;  near = JW ≥ 0.88
+
+Total weight M = prior + name weight + PIN weight,  prior = −log2(k)  (k = number of candidates)
+P(match) = 1 / (1 + 2^(−M))
+Auto-link if M ≥ 7  (P ≥ 0.992), the runner-up is below 2, the record has no valid PAN, and there is no typo/conflict evidence
+Steward queue if 2 ≤ M &lt; 7  (0.8 ≤ P &lt; 0.992), or if the candidate came from typo/conflict evidence
+Below 2: no link</pre>
+<p><b>Blocking</b> (so we do not compare every record with all 3,000 parties): candidates are only parties sharing the record's PIN, or sharing its first distinctive name token within the same state, plus any party forced in by typo or PAN-conflict evidence. For Sai, "SAI" is a common word and "SYS" generic, so the block token is <code>SECURE</code>.</p>
+<div class="example"><b>Worked example (weights computed from ids.py):</b> one candidate (prior = −log2 1 = 0). Exact name + same PIN: 9.23 + 5.41 = 14.64 → P = 0.99996, auto-link. Close name + same PIN: 4.64 + 5.41 = 10.05 → auto-link. Near name + same PIN: 1.00 + 5.41 = 6.41 → just below 7 → steward. Close name, PIN only in the same district: 4.64 + 0 = 4.64 → steward. With two candidates the prior is −1, so the same evidence needs one more point.</div>
+<div class="trap"><b>Careful:</b> The m and u values are <i>starting assumptions</i> from our research note, not measured on CNL data. The plan is to re-estimate them on about 500 steward-labelled pairs and re-pick the bands for precision ≥ 0.98. A record with a <i>valid, different</i> PAN is never merged on name alone.</div>
+
+<h3>3.6 The steward queue</h3>
+<p>The Finance/data-steward screen lists each open pair with its score and, for typos, the suggested GSTIN. Actions: <b>Merge</b> (links the record and back-fills its past invoice lines to the party at once; the cross-sell model refreshes; other open pairs for that record are rejected) or <b>Reject</b> (the pair is remembered as different and never asked again). Re-running the resolver is idempotent: steward decisions are kept.</p>
+
+<h3>3.7 Why party IDs are opaque (P000001…)</h3>
+<p>The internal account key is a meaningless surrogate, not the PAN. Reason: for a proprietorship (PAN 4th char P) or HUF (H), the PAN identifies a natural person, which makes it <b>personal data under the DPDP Act</b> (core duties from 13 May 2027). Keying every table, log and URL on PAN would spread personal data everywhere. In the prototype, the PAN lives only inside the GSTINs in the <code>registration</code> table, and the resolver reads it from there. In the synthetic world 801 parties have a P or H PAN (754 + 47, counted) <span class="tag syn">SYNTHETIC</span>.</p>
+
+<h3>3.8 Results</h3>
+<table>
+<thead><tr><th>Outcome</th><th>Records</th><th>Note (breakdown computed from the DB)</th></tr></thead>
+<tbody>
+<tr><td>T0 GSTIN</td><td>5,733</td><td>all records with a valid GSTIN</td></tr>
+<tr><td>T1 PAN</td><td>728</td><td>all PAN-only records</td></tr>
+<tr><td>T2 probabilistic</td><td>187</td><td>of 204 records with no tax ID</td></tr>
+<tr><td>Unlinked, waiting for steward</td><td>106</td><td>89 mistyped GSTINs + 17 no-tax-ID records; 116 candidate pairs between them</td></tr>
+<tr><td><b>Auto-joined share</b></td><td colspan="2"><b>(5,733 + 728 + 187) / 6,754 = 98.4%</b>; 99.5% of invoice value linked to an account <span class="tag syn">SYNTHETIC</span></td></tr>
+</tbody>
+</table>
+<p>Accuracy check against the sealed truth (read-only check, 11 Dec; now in facts.md): all 6,648 automatic links point to the correct party; for every one of the 106 steward records the correct party is among its candidates; 10 of the 116 candidate pairs are wrong and are there for the steward to reject <span class="tag syn">SYNTHETIC</span>. Because we wrote the noise generator, this is an easy test; say "on our synthetic data".</p>
+
+<div class="example"><b>Worked example: Sai Secure Systems (party P000001)</b>
+<table>
+<thead><tr><th>Record</th><th>Raw name</th><th>Raw tax ID</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>ME-C00001 (Market Entry)</td><td>Sai Secure Systems Pvt. Ltd.</td><td>GSTIN 27AABCS4826M1Z0</td><td>T0 GSTIN, score 1.0</td></tr>
+<tr><td>EN-C00001 (Enterprise)</td><td>SAI SECURE SYS PVT LTD</td><td>PAN AABCS4826M</td><td>T1 PAN, names agree, score 1.0</td></tr>
+<tr><td>BR-C00001 (Brand)</td><td>M/s Sai Secure Systems</td><td>GSTIN 27AABCS4326M1Z0 (typo)</td><td>Check char fails → typo evidence forces P000001 to the steward; score 0.99996 (exact name + same PIN 400069), but <i>not</i> auto-linked because of the typo evidence</td></tr>
+</tbody>
+</table>
+2 of 3 records joined automatically; 1 waits for a person, with the suggested fix shown.</div>
+
+<div class="say"><b>Say to the judges:</b> "We join on PAN, which is inside every GSTIN. 98.4% of division records join with no human; a mistyped GSTIN is caught by its check character and goes to a steward with a suggested fix that is never applied automatically."</div>
+
+<div class="qa">
+<p class="q">Q: Why not just fuzzy-match names for everyone?</p>
+<p class="a">A: Names are noisy and Indian business names repeat ("Shree Balaji Enterprises"). Tax IDs are exact. We use names only for the 204 records without a usable tax ID, and even then a record with a different valid PAN is never merged on name.</p>
+<p class="q">Q: How do you know 7 is the right threshold?</p>
+<p class="a">A: It is a planning setting: weight 7 means P(match) ≥ 0.992. The m/u values are assumptions; the plan is to re-estimate them on about 500 steward-labelled pairs and set the band for ≥ 98% precision. On our synthetic data all 187 fuzzy links were correct.</p>
+<p class="q">Q: What if two companies share a PAN by mistake in the ERP?</p>
+<p class="a">A: The T1 name floor catches it: same PAN but Jaro–Winkler below 0.6 and no shared distinctive word → pan_conflict → steward.</p>
+<p class="q">Q: Is a GSTIN that passes the checksum real?</p>
+<p class="a">A: Not necessarily. The checksum proves it is well-formed, not that it is active. Production adds a GST-portal or API status check.</p>
+<p class="q">Q: Do you store PANs? What about DPDP?</p>
+<p class="a">A: Account IDs are opaque (P000001). The PAN exists only inside GSTINs in the registration table, because for a proprietor it is personal data. That limits where personal data spreads.</p>
+<p class="q">Q: Does one company with GSTINs in several states become one account?</p>
+<p class="a">A: Yes. Each state GSTIN is a registration row under one party, because they share the PAN (characters 3–12).</p>
+</div>
+</section>
+
+<section>
+<h2>4. Step 2: Spot (three engines)</h2>
+
+<div class="plain"><b>In plain words:</b> Once every company is one account, three engines look for money left on the table. Engine 1 asks "which product family does this account not buy yet, but accounts like it do?" Engine 2 asks "this site has cameras; which parts of a complete surveillance solution are missing?" Engine 3 asks "which contracts are about to expire, and who should renew them?" Each engine outputs candidate cards with a product, quantity, value, probability and the facts behind a plain-language "Why".</div>
+
+<h3>4.1 Engine 1: cross-sell (the next never-bought category)</h3>
+
+<h4>What it predicts</h4>
+<p>For each account, the top 10 product <b>categories it has never bought</b> (before as_of) that it is most likely to buy next. "Never-bought" is strict: any category the account has bought even once is excluded, and so is any category nobody bought in training (cold). In the synthetic world there are 22 categories and all 3,000 accounts have history, so the matrix is 3,000 × 22 (counted).</p>
+
+<h4>The interaction matrix X, with time decay</h4>
+<pre class="formula">X[u, j] = min(1, Σ over u's invoice lines of category j of 2^(−age_days / T_half))</pre>
+<p>A purchase today counts 1. With the shipped T_half = 90 days, a purchase 90 days old counts 0.5, 180 days 0.25, 365 days about 0.06 (2^(−365/90), computed). Capping at 1 stops a "whale" that orders 400 times from dominating. Recent behaviour matters more than old behaviour.</p>
+
+<h4>Item-kNN (the shipped method)</h4>
+<div class="plain"><b>In plain words:</b> Two categories are "neighbours" if many of the same accounts buy both. To score a category for an account, add up how strongly it is linked to each category the account already buys. "Shrinkage" stops two small categories with a handful of shared buyers from looking falsely similar.</div>
+<pre class="formula">c_ij = number of accounts that bought both i and j;  n_i = buyers of i
+s_ij = c_ij / ( sqrt(n_i × n_j) + h )        h = shrink;  s_ii = 0
+keep the top-k neighbours per target category (others set to 0)
+score(u, j) = Σ_i X[u, i] × s_ij</pre>
+<div class="example"><b>Worked example (computed from the DB, full history before as_of):</b> display has 1,329 buyers, consumer electronics 1,211, and 559 accounts bought both. Plain cosine = 559 / √(1,329 × 1,211) = 0.441. With shrink h = 500: 559 / (1,268.6 + 500) = 0.316. Cameras (953 buyers) and cabling (610 buyers) share 543 buyers: s = 543 / (762.5 + 500) = 0.430.</div>
+
+<h4>EASE (the other model, and the one that won on UCI)</h4>
+<pre class="formula">P = (XᵀX + λI)⁻¹,   B = −P / diag(P)  (each column j divided by −P_jj),   B_jj = 0
+score(u, ·) = X[u, ·] × B</pre>
+<p><b>Intuition:</b> EASE (Steck, 2019) learns, for each category j, the best weighted combination of the <i>other</i> categories that reproduces "bought j", with λ penalising large weights. It is a regression with one formula, no training loop. Unlike kNN it can learn <i>negative</i> weights ("buyers of X tend not to buy Y"). It needs one matrix inversion (22 × 22 at category level, trivial).</p>
+
+<h4>Baselines</h4>
+<ul>
+<li><b>Popularity (best-sellers):</b> recommend the categories with the most buyers.</li>
+<li><b>Segment popularity:</b> best-sellers within the account's segment (long-tail, mid, key), with global popularity breaking ties.</li>
+</ul>
+<p>A model ships only if it beats these on the validation window.</p>
+
+<h4>Tuning: a validation window, never the test window</h4>
+<ul>
+<li>Train on lines before as_of − 90 days; validate on the 90 days to as_of (in production: 9 Sep to 7 Dec 2026; 527 accounts made a never-bought purchase in that window, computed).</li>
+<li>Grids: item-kNN k ∈ {20, 50, 100, 200, 500} × shrink ∈ {0, 10, 50, 100, 500}; EASE λ ∈ {10, 50, 100, 250, 500, 1000, 2500, 5000}. Stage 1 at T_half = 180; stage 2 tries T_half ∈ {90, 180, 365, no decay} for the best setting.</li>
+<li>Selection metric: precision@10 (share of the 10 suggestions that were bought). Ties go to the simpler method.</li>
+<li>Done at both <b>category level</b> and <b>SKU level</b> (SKU scores rolled up to categories); the better level ships.</li>
+<li>Then the shipped configuration is refitted on all lines before as_of.</li>
+<li>For the blind test, the same tuning runs on an earlier window (validation 3 Jun to 31 Aug 2026), and the sealed test window is 1 Sep to 30 Nov 2026. The test window is never used to choose anything.</li>
+</ul>
+
+<table>
+<thead><tr><th>Production tuning result (recomputed read-only, as_of 8 Dec 2026)</th><th>Precision@10 on validation</th></tr></thead>
+<tbody>
+<tr><td>Best-sellers</td><td>9.28%</td></tr>
+<tr><td>Segment best-sellers</td><td>9.51%</td></tr>
+<tr><td>EASE (λ 10, T_half 365)</td><td>11.23%</td></tr>
+<tr><td><b>Item-kNN (k 20, shrink 500, T_half 90): shipped</b></td><td><b>11.29%</b></td></tr>
+<tr><td>Level: category 11.29% vs SKU 11.06% → <b>category</b> ships</td><td></td></tr>
+</tbody>
+</table>
+<p><b>Shipped CNL configuration (verified):</b> level = category, method = itemknn, k = 20, shrink = 500, T_half = 90 days, value_weight = 0.25 <span class="tag syn">SYNTHETIC</span>.</p>
+<div class="trap"><b>Careful:</b> With only 22 categories, "top 20 neighbours" keeps almost every neighbour, so k barely matters here; shrink does the real work. On UCI (4,616 items) EASE won (+105% precision@10 vs best-sellers); item-kNN gave +72%. On CNL-shaped category-level data the tuner picked item-kNN by a hair. Say "the backtest picks the method", not "EASE runs at CNL". All these numbers are SYNTHETIC or public UK data; none are CNL results.</div>
+
+<h4>Value re-rank: rel × v^w, with w = 0.25</h4>
+<pre class="formula">rel = the account's scores min-max scaled to 0..1
+v_j = median gross profit per invoice line of category j ÷ the median of those medians
+final score = rel × v^w</pre>
+<p>w = 0 is pure likelihood; larger w favours categories that earn more per sale. The rule: choose the w with the highest captured value whose precision stays within 90% of w = 0. On CNL validation, w = 0.25 keeps precision at 11.14% vs 11.29% and raises captured gross profit from ₹1,28,44,720 to ₹1,29,98,277; ranking purely by cash collapses precision to 6.98% (computed, synthetic). On UCI (real): w = 0.25 keeps 98% of the hits (hit rate 45.8% vs 46.6%) at almost the same captured sales (£54,034 vs £53,635); ranking purely by cash cuts precision from 8.62% to 6.29% (−27%) <span class="tag real">REAL</span>.</p>
+<div class="plain"><b>In plain words:</b> A small tilt towards profitable categories costs almost nothing in accuracy. Chasing only the biggest-ticket items makes the list much less likely to be bought.</div>
+
+<h4>Probability on the card</h4>
+<p>Raw kNN scores are not probabilities. So <code>p_by_rank</code> = the share of all eligible accounts whose suggestion at rank r was actually bought in the validation window (forced non-increasing, floor 0.1%). Shipped values for ranks 1–10: 5.48%, 3.68%, 2.41%, 2.21%, 1.84%, 1.30%, 0.84%, 0.74%, 0.60%, 0.53% (computed). So a rank-1 cross-sell card carries probability 0.0548. This is deliberately humble: it feeds the ₹-per-day priority.</p>
+
+<h4>The "Why": an association rule</h4>
+<pre class="formula">For each category a the account owns: confidence(a → g) = c_ag / n_a, counted only if c_ag ≥ 3 (support)
+Pick the a with the highest confidence → "peer_pct% of the peer_n accounts that buy a also buy g; this account never has."</pre>
+<div class="example"><b>Worked example (Sai, live card):</b> "Offer Instax Fujifilm consumer electronics (5 units). Why: 42% of the 1329 accounts that buy display also buy consumer electronics; this account never has." Check: 559 / 1,329 = 42.1%. Rank 1, probability 0.0548. If no owned category has support ≥ 3, the card uses a generic "accounts like this one" reason. The rule only explains; it does not change the ranking.</div>
+
+<h4>Choosing the concrete SKU: <code>pick_sku</code></h4>
+<p>Within the category, SKUs are ordered by this key, most important first:</p>
+<ol>
+<li>The partner is <b>authorised</b> for the brand in one of its GST states (enterprises buy direct; generic and service lines need no authorisation).</li>
+<li>The account's own <b>brand preference in this category</b> (past lines).</li>
+<li>Its preference for that brand in <b>any</b> category.</li>
+<li><b>In stock</b> (on hand or inbound; subscriptions always count).</li>
+<li>Active <b>OEM rebate</b> for brand and category.</li>
+<li><b>Peers' choice</b>: how many distinct accounts bought that SKU.</li>
+<li><b>Margin</b> (gm%), then SKU code as a final tie-break.</li>
+</ol>
+<p>Cameras: only STQC-certified models are considered for a new sale (no non-certified CCTV sale from 1 Apr 2026). The peers' step exists because without it a partner new to a category got the highest-margin SKU, usually the dearest (a ₹3 lakh console).</p>
+<p><b>Quantity</b> = the median quantity per invoice line of that category (rounded, at least 1). Example: PCs have median 7; Sai's PC card was cut to 2 by the credit exposure cap, which now counts GST (see Part 2).</p>
+
+<div class="qa">
+<p class="q">Q: Why category level, not SKU?</p>
+<p class="a">A: B2B data is sparse; most accounts buy few SKUs. The tuner tried both: category 11.29% vs SKU 11.06% precision@10. A category suggestion plus a rule-based SKU choice also lets us apply authorisation, stock and STQC rules exactly.</p>
+<p class="q">Q: Why item-kNN and not a neural network?</p>
+<p class="a">A: Dacrema et al. (2019) showed tuned simple neighbourhood models beat most complex ones, and EASE is a strong linear baseline. Both are transparent, train in seconds, and their output can be explained as "buyers of X also buy Y".</p>
+<p class="q">Q: Is a 5.5% probability not tiny?</p>
+<p class="a">A: It is honest: it is the measured hit rate at rank 1 over all accounts in a 90-day window. Priority multiplies it by profit, so a low-probability card only ranks high if the profit justifies it.</p>
+<p class="q">Q: How do you avoid tuning on the test?</p>
+<p class="a">A: Temporal split. Choices are made on the 90 days before the cut-off; the sealed test window comes after and is scored once.</p>
+<p class="q">Q: Why w = 0.25?</p>
+<p class="a">A: It is chosen by rule: the most captured value while precision stays within 90% of pure likelihood. On UCI it keeps 98% of the hits.</p>
+</div>
+
+<h3>4.2 Engine 2: solution gaps (what a site is missing)</h3>
+<div class="plain"><b>In plain words:</b> A working CCTV system is not just cameras. It needs a recorder, disks, PoE switches, a monitor, a UPS, cabling, a maintenance contract (AMC) and, ideally, monitoring. Engine 2 compares what a site already has against that checklist, works out exactly how much of each missing part the site needs from its size, and quotes it.</div>
+
+<h4>The templates</h4>
+<table>
+<thead><tr><th>Template</th><th>Slots</th></tr></thead>
+<tbody>
+<tr><td><b>surveillance (9)</b></td><td>ip_camera, nvr, storage_hdd, poe_switch, display, ups, cabling, amc (recurring), monitoring (recurring)</td></tr>
+<tr><td>server_room (9)</td><td>rack, server, network_switch, storage_ssd, cabling, ups, cooling, display, amc (recurring)</td></tr>
+<tr><td>workstation (6)</td><td>pc, display, endpoint_security (recurring), ups, storage_flash, cabling</td></tr>
+</tbody>
+</table>
+<p><b>Coverage:</b> a slot is "owned" if the site's project has any product of that category in its <b>installed base</b>, its <b>invoice lines</b>, or its <b>subscriptions</b> (<code>bom.solution_coverage</code>). Projects scanned: status registered or won (401 surveillance, 64 server-room, 64 workstation in the synthetic world, counted).</p>
+<p><b>Not a gap (fixed 11 Dec):</b> a partner's <i>registered</i> design with nothing bought yet is a plan, not a gap, so no gap card is made for it. Before the fix, three such designs showed as gap cards above Andheri and a live registration created a duplicate card.</p>
+
+<h4>Sizing rules (bom.py; all planning assumptions)</h4>
+<pre class="formula">Bitrate (H.265) = 0.75 Mbps per MP   (4MP = 3 Mbps; H.264 = ×2)
+Storage TB = cameras × Mbps × 10.8 GB per Mbps-day × days × (hours/24) × 1.10 overhead ÷ 1000
+NVR: channels ≥ cameras × 1.2; incoming Mbps ≥ cameras × Mbps × 1.25; bays × max disk ≥ TB (split across NVRs if needed)
+Disks: cheapest total that fits the TB in the available bays
+PoE: per floor = ceil(cameras ÷ floors); budget W = per floor × 15.4 W × 1.25; fewest switches, then price; +1 aggregation switch per 8 floors if > 1 floor
+Display: 1 monitor (24–32") per NVR
+UPS: load W → VA = W ÷ 0.8 × 1.25; battery Wh = W × minutes ÷ 60 ÷ (0.85 × 0.8)
+Cabling: metres = cameras × average run (40 m) × 1.10 → ceil(m ÷ 305) Cat6 boxes;
+         RJ45 = cameras × 2 × 1.10 connectors; 1 wall rack per floor; conduit ceil(m ÷ 100) × 100 m
+AMC: 10% of hardware a year, sold in ₹1 lakh blocks (₹10,000 per block per year), after the 1-year warranty
+Monitoring: 1 subscription per camera per year (Zicom, proposed acquisition)
+Cameras: STQC-certified only; domes indoor, bullets outdoor</pre>
+
+<div class="example"><b>Worked example: Andheri office (project PRJ-000001, partner Sai, status won)</b><br>
+Site facts: 40 cameras, 3 floors, 30-day recording (defaults: 4MP, H.265, 24 h, 40 m runs, 30 min backup).<br>
+Installed base (from the DB): 40 Matrix 4MP domes, 1 × 64-channel NVR, 6 × 8 TB disks, 3 × 16-port PoE switches (+1 aggregation switch), 1 AOC 24" monitor, 1 × 1 kVA online UPS. That fills ip_camera, nvr, storage_hdd, poe_switch, display, ups = <b>6 of 9</b>. Missing: <b>cabling, AMC, monitoring</b>.<br><br>
+The full sizing (recomputed with <code>bom.quote</code>), showing the logic:
+<ul>
+<li>Storage: 40 × 3 Mbps × 10.8 × 30 × 1.1 ÷ 1000 = 42.8 TB → 6 × 8 TB (cheapest fit: 6 × ₹17,500 = ₹1,05,000, beating 8 × 6 TB at ₹1,08,000).</li>
+<li>NVR: 40 × 1.2 = 48 channels; 40 × 3 × 1.25 = 150 Mbps → one 64-channel, 384 Mbps, 8-bay NVR.</li>
+<li>PoE: ceil(40/3) = 14 per floor × 15.4 W × 1.25 = 269.5 W → one 16-port 300 W switch per floor.</li>
+<li>UPS: 40 × 6 W + 3 × 20 + 15 + 25 + 6 × 7 + 30 = 412 W → 412 ÷ 0.8 × 1.25 = 644 VA; 30 min = 303 Wh → 1 × 1 kVA (324 Wh internal).</li>
+<li>Cabling: 40 × 40 m × 1.1 = 1,760 m → 6 boxes of 305 m; 88 connectors → 1 pack of 100; 3 racks; 18 × 100 m conduit.</li>
+<li>AMC: designed hardware total ₹6,70,000 → ₹6.7 lakh → 7 blocks.</li>
+</ul>
+<b>The card</b> ("Honeywell cabling + AMC") takes only the missing-slot lines (Sai is long-tail, so partner price = list price):
+<table>
+<thead><tr><th>Line</th><th>Qty × unit</th><th>Value</th><th>Margin %</th><th>Margin ₹</th></tr></thead>
+<tbody>
+<tr><td>Honeywell Cat6 cable, 305 m box</td><td>6 × ₹11,800</td><td>₹70,800</td><td>28%</td><td>₹19,824</td></tr>
+<tr><td>Honeywell Cat6 RJ45, pack of 100</td><td>1 × ₹2,400</td><td>₹2,400</td><td>28%</td><td>₹672</td></tr>
+<tr><td>Wall rack 9U (generic)</td><td>3 × ₹6,000</td><td>₹18,000</td><td>10%</td><td>₹1,800</td></tr>
+<tr><td>PVC conduit 100 m (generic)</td><td>18 × ₹1,500</td><td>₹27,000</td><td>10%</td><td>₹2,700</td></tr>
+<tr><td>CNL comprehensive CCTV AMC, per ₹1 lakh</td><td>7 × ₹10,000</td><td>₹70,000</td><td>20%</td><td>₹14,000</td></tr>
+<tr><td><b>Total</b></td><td></td><td><b>₹1,88,200</b></td><td></td><td><b>₹38,996</b></td></tr>
+</tbody>
+</table>
+Plus Honeywell's active OEM scheme (2% on cabling, 1 Oct–31 Dec 2026): 2% × ₹73,200 = ₹1,464. <b>Estimated gross profit = ₹38,996 + ₹1,464 = ₹40,460</b> <span class="tag syn">SYNTHETIC</span> (margins and rebate are catalogue <span class="tag asm">ASSUMPTION</span>s).<br>
+Gross profit follows the ledger: billed value − qty × list price × (1 − margin%) + OEM scheme income.<br>
+Monitoring (40 × ₹1,500 = ₹60,000) is <b>its own card</b>, because a subscription is its own contract (₹12,000 est. profit, ₹84/day).</div>
+
+<h4>Probability: peer attach rate with a smoothing prior</h4>
+<pre class="formula">p(slot) = (projects of this template that own the slot + 0.5 × 5) ÷ (projects of this template + 5)</pre>
+<div class="example"><b>Worked example (computed from the DB, 401 surveillance projects):</b> cabling owned by 290 → (290 + 2.5) ÷ 406 = 72.0%; AMC owned by 149 → 151.5 ÷ 406 = 37.3%; monitoring 77 → 79.5 ÷ 406 = 19.6%. The combined card uses a profit-weighted average so that p × GP equals the sum over lines: (0.720 × ₹26,460 + 0.373 × ₹14,000) ÷ ₹40,460 = <b>0.600</b>, which is the probability stored on the Andheri card. The prior (0.5 with weight 5) keeps a rare template from showing 0% or 100% on a handful of projects.</div>
+<p>The Andheri card then ranks at ₹1,046 per day with 27-day terms (including the ×1.2 ageing-stock boost; formula in Part 2) and is <b>2nd in seller s.rao's list of 549 open cards</b> for the day <span class="tag syn">SYNTHETIC</span>. Its "contributors" are cross_sell and solution_gap: Engine 1 also suggested cabling to Sai, and the two merged into one card instead of two sellers chasing the same sale.</p>
+<div class="trap"><b>Careful:</b> Never say "4th", "5th" or "top 5" for Andheri: it is 2nd of 549. The AMC blocks are sized on the <i>designed</i> hardware total (₹6.7 lakh, which includes the cabling being proposed), not on the installed base's book value. Recorder, storage, switch and UPS brands show as "Generic (to validate)". The 10% AMC rate is an assumption (research range 8–12%). Monitoring depends on the proposed Zicom acquisition.</div>
+
+<h3>4.3 Engine 3: renewals</h3>
+<div class="plain"><b>In plain words:</b> Licences and AMCs expire. Engine 3 watches every contract, raises a card well before expiry, gives the original partner (the reseller of record) first chance, and only after a grace period lets CNL's own desk step in. It also offers AMCs when a site's hardware warranty ends, and quotes certified cameras when a site with old uncertified cameras expands or re-tenders.</div>
+<table>
+<thead><tr><th>Kind</th><th>Window (days before expiry; first = when the card appears)</th></tr></thead>
+<tbody>
+<tr><td>AMC</td><td>120, 90, 60, 30</td></tr>
+<tr><td>Licence</td><td>90, 60, 30, 7</td></tr>
+<tr><td>Monitoring</td><td>90, 45, 15</td></tr>
+<tr><td>Filter (assumption)</td><td>60, 30, 7</td></tr>
+</tbody>
+</table>
+<ul>
+<li><b>Who owns it:</b> the reseller of record first. After expiry there is a <b>15-day grace</b> ("renewal_grace"); from day 16 after expiry the card goes to the <b>CNL desk</b> ("renewal_desk"). Chasing stops 30 days after expiry. If a newer contract already exists for the same party, project and kind, no card.</li>
+<li><b>Value:</b> the contract's own value; quantity = value ÷ partner price.</li>
+<li><b>Probability</b> from history, smoothed: (contracts renewed + 0.75 × 10) ÷ (contracts that lapsed past 30 days + 10), per kind. A contract counts as renewed if a newer one started within 120 days before its expiry or later.</li>
+</ul>
+<div class="example"><b>Worked example (Sai, live card):</b> "Renew 12 × Kaspersky Small Office Security, per seat, 1 year: expires 2026-12-29 (21 days). Reseller of record first." Window T-30, value ₹39,000, est. profit ₹10,920, probability 0.938 (the licence renewal rate) <span class="tag syn">SYNTHETIC</span>.</div>
+<p><b>Warranty-end AMC:</b> for won/registered sites whose hardware warranty ends between 30 days ago and 90 days ahead, installed in the last 36 months (older kit gets a refresh conversation instead), with no live AMC: offer the template's AMC (CCTV comprehensive AMC per ₹1 lakh of hardware; server-room AMC for server rooms; none for workstations), quantity = ceil(hardware at list ÷ ₹1 lakh), probability 0.35 (assumption). If the warranty already ended the text says "warranty ended N days ago". If the site's gap card already offers AMC, the two merge into one card (fixed 11 Dec; before, the card wrongly quoted a UPS battery contract).</p>
+<p><b>STQC replacement quotes:</b> only when a site with uncertified cameras installed <b>expands</b> (site cameras &gt; installed), <b>re-tenders</b> (a new registration for the same end customer in the last 90 days) or is <b>government</b>. Quantity = the uncertified cameras; probability 0.20 (assumption). Installed cameras are never called "non-compliant": the rule bars <i>new sale</i> of non-certified CCTV, not <i>use</i>. After the 11 Dec fix these fire: 2 shown, plus 1 holdout and 3 held, all government sites with legacy cameras installed before 1 Apr 2026 <span class="tag syn">SYNTHETIC</span>.</p>
+
+<h3>4.4 The Partner BOM builder (bom.py)</h3>
+<div class="plain"><b>In plain words:</b> A partner types a site in plain English, for example "office, 3 floors, 40 cameras, 30-day recording, government site". GapSense turns it into a sized, certified bill of materials at the partner's price, and lets the partner register the project so no one else can take the deal for 90 days.</div>
+<ol>
+<li><b>Parse:</b> regex extraction of cameras (required), floors ("G+2" = 3), retention ("1 month" = 30 days), hours, resolution (4K = 8MP, 1080p = 2MP), codec, outdoor/indoor, average run, UPS backup, site type, government keywords. Anything not mentioned takes a default and is listed as "Assumed defaults". Limits: 1–2,000 cameras, 1–100 floors, 1–365 days. Very long digit strings are refused (a ReDoS guard).</li>
+<li><b>Size</b> with the rules in 4.2, only from brands the partner is authorised for and items in stock or inbound; STQC-certified cameras only. A shortfall becomes a warning, not a silent substitution.</li>
+<li><b>Partner-safe output:</b> each line shows qty, partner unit price, value and a "why" with the arithmetic. Never CNL's margin %, discount floors, rebates or OEM-confidential fields. Totals: hardware, recurring (AMC + monitoring), and the partner's 20% share of recurring (assumption). Government sites get a warning that recorder certification under the CCTV rules is unconfirmed.</li>
+<li><b>Register</b> (<code>register_project</code>): needs an end-customer name, a valid end-customer GSTIN or PAN, a future install date and a BOM. Protection = <b>90 days</b> from registration (no activity reset in the prototype). Above <b>₹10 lakh</b> the status is "pending_verification" until the Solution Lead verifies. Max 10 open registrations per partner.</li>
+<li><b>First come, first served</b> per end customer, matched on <b>PAN</b> (so another GSTIN of the same company still clashes). A later partner's clashing registration is <i>recorded</i> in <code>project_clash</code> for the Solution Lead, but gets the same response as any registration: a rival cannot probe whether a deal is held. The first holder keeps its protection.</li>
+</ol>
+<div class="example"><b>Worked example:</b> the Andheri site run through the builder gives hardware ₹6,70,000 and recurring ₹1,30,000 (AMC ₹70,000 + monitoring ₹60,000), so the partner's recurring share is 20% × ₹1,30,000 = ₹26,000 (computed with <code>bom.quote</code>, long-tail prices). The demo registration "Powai Tech Park, Tower B" is protected until 8 Mar 2027.</div>
+<div class="trap"><b>Careful:</b> Do not register a project live in the demo; it is not needed. The partner-first 48–72 h hand-over to another partner is a design rule, not implemented. The database comment on <code>project.expires_at</code> says "extended by activity", but the code does not do that: say "90 days from registration".</div>
+
+<div class="say"><b>Say to the judges:</b> "Andheri has 40 cameras but only 6 of 9 solution parts. GapSense sizes the missing cabling and AMC from the site's own facts, ₹1,88,200 at ₹40,460 estimated profit, and the same sizing rules power the partner's self-service BOM builder."</div>
+
+<div class="qa">
+<p class="q">Q: Where do the sizing constants come from?</p>
+<p class="a">A: Industry planning conventions collected in our research note (bitrate per MP, 10.8 GB per Mbps-day, 20–30% PoE headroom, 0.8 power factor, 305 m Cat6 boxes, 90 m permanent link). They are labelled assumptions; CNL's solution team would calibrate them.</p>
+<p class="q">Q: Why 72% for cabling: is that a forecast?</p>
+<p class="a">A: It is the smoothed share of comparable surveillance sites that already have cabling, (290 + 2.5) ÷ 406. It says "most sites like this have it", which is a reasonable prior that the pilot will calibrate.</p>
+<p class="q">Q: You flag non-certified cameras as a sales opportunity: isn't that fear-selling?</p>
+<p class="a">A: No. We never call installed cameras non-compliant; the rule bars sale, not use. We only quote certified replacements when the site expands, re-tenders, or is government.</p>
+<p class="q">Q: What stops a partner from registering every deal in town?</p>
+<p class="a">A: A cap of 10 open registrations, a valid end-customer GSTIN/PAN, a future install date, a 90-day expiry, and Solution Lead verification above ₹10 lakh.</p>
+<p class="q">Q: Why does the reseller of record get renewals first?</p>
+<p class="a">A: Channel trust. If CNL's desk grabbed renewals, partners would stop sharing data. The desk steps in only after the 15-day grace, when the renewal is otherwise lost.</p>
+<p class="q">Q: Why is monitoring a separate card?</p>
+<p class="a">A: It is a separate contract with its own buyer decision, and it depends on the proposed Zicom acquisition; bundling it would hide a low-probability (19.6%) item inside a strong card.</p>
+</div>
+</section>
