@@ -215,7 +215,13 @@ def test_duplicate_end_customer_first_come(con):
     assert second["status"] == "registered" and "clash" not in str(second)
     assert con.execute("SELECT holder_project_id FROM project_clash WHERE project_id = ?",
                        (second["project_id"],)).fetchone()[0] == first["project_id"]
-    assert reg(con, customer_id=gst("27", "AAACA1111B"))["status"] == "registered"  # holder's next site: not blocked by the clash
+    next_site = bom.register_project(con, "AAACS1234F", {**SITE, "desc": "Powai warehouse, 40 cameras"}, LINES,  # holder's next
+                                     "Andheri Office Pvt Ltd", gst("27", "AAACA1111B"),                       # site: not blocked
+                                     (TODAY + timedelta(days=30)).isoformat(), TODAY)                         # by the clash
+    assert next_site["status"] == "registered"
+    with pytest.raises(bom.RegistrationError, match="already registered") as e:   # the same site again: a double submit
+        reg(con, customer_id=gst("27", "AAACA1111B"))
+    assert e.value.status == 409
     third = reg(con, partner="AAACC9012L", customer_id="AAACA1111B")              # a third partner clashes with the holder,
     assert con.execute("SELECT holder_project_id FROM project_clash WHERE project_id = ?",  # never with the unprotected clash
                        (third["project_id"],)).fetchone()[0] == first["project_id"]

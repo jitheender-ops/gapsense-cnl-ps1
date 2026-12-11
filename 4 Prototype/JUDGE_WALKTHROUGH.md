@@ -1,0 +1,41 @@
+# GapSense: walkthrough for judges (one page)
+
+All data is **synthetic** (the banner says so). Everything runs offline on this laptop.
+
+## Start it
+```bash
+cd "4 Prototype"
+./run_demo.sh --fresh     # rebuilds the demo world (about 25 s), starts backend + frontend
+```
+Open **http://localhost:5179** and click any demo account to sign in (no password in the demo build).
+`--fresh` resets the demo clock to **Tue 8 Dec 2026** and every card to new. Use it before each run-through.
+
+| Account | Role | What to look at |
+|---|---|---|
+| `sai` | Partner (Sai Secure Systems) | Design a site, register it, see protected projects |
+| `s.rao` | Seller, Mumbai | Today's ranked cards, WhatsApp preview, Hindi and Telugu |
+| `sl.surveillance` | Solution Lead | Cards escalated to them after 7 business days |
+| `head` | Sales head | Dashboard, Advance time, Evidence |
+| `fin` | Finance | Steward queue (merge fixes), audit chain check |
+
+## The 5-minute path (every step checked on 11 Dec)
+1. **Join** (`head` or `s.rao`, Accounts or Ctrl+K): search "Sai Secure". Three division records (Brand, Enterprise, Market Entry) are one PAN-keyed account. As `fin`, the steward queue shows the record with a **mistyped GSTIN** and the suggested fix.
+2. **Partner designs a site** (`sai`, Design a site): type a site in your own words, e.g. *"office, 3 floors, 40 cameras, 30-day recording, government"*. The builder returns a certified bill of materials (13 lines for this example) with the partner's recurring share. Register it: protected for 90 days.
+3. **Spot and rank** (`s.rao`, Today): the **Andheri office** card is second in today's list: 6 of 9 components, no cabling or AMC; ₹1,88,200 order, ₹40,460 gross profit, ₹1,046 per day of working capital. Each card says why it is there.
+4. **Route**: open the WhatsApp preview, switch Hindi or Telugu, press **Accept** (logged in the audit chain).
+5. **Escalate** (`head`, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead). Sign in as `sl.surveillance` to see them land.
+6. **Prove** (`head`, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, trade-off curve for the value weight (default 0.25), power calculator, business case.
+
+## Try your own inputs
+Nothing is tied to the scripted data. For example:
+- **Site text** in plain English, Hinglish, number words or typos: *"godown with forty five camras, 2 flors"*, *"police station with 1,200 cameras, 60 days recording"* (read as a government site). Edit any field the builder read wrong.
+- **Registration** with any new end customer and GSTIN. A mistyped GSTIN says which character is wrong; spaces and dashes are fine. A double submit is refused with the existing project.
+- **Account search** with partial names, any word order or typos ("Sia Secure").
+- **Decisions** on any card (Accept, Not now with a reason, Need Solution Lead, Contacted, Won), and **Advance time** to any later date. The clock only moves forward.
+Bad input gets a plain error message, never a crash (344 ad-hoc checks on 11 Dec, no server errors).
+
+## Checks you can run
+```bash
+cd "4 Prototype/backend" && .venv/bin/python -m pytest -q    # 244 passed
+cd "4 Prototype/frontend" && npm test                        # 10 passed
+```

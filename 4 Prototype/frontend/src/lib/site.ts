@@ -13,16 +13,17 @@ export const SITE_TYPES = ['office', 'warehouse', 'retail', 'school', 'hospital'
 
 const num = (re: RegExp, s: string) => {
   const m = re.exec(s)
-  return m ? Number(m[1]) : null
+  return m ? Number(m[1].replace(/,/g, '')) : null
 }
+const N = '(\\d{1,3}(?:,\\d{2,3})+|\\d+)' // 1200, 1,200 and Indian 1,20,000
 
 export function parseSite(text: string): SiteFields {
   const s = text.toLowerCase()
   return {
     site_type: SITE_TYPES.find((t) => new RegExp(`\\b${t}`).test(s)) ?? '',
-    floors: num(/(\d+)\s*(?:floors?|storeys?|stories|levels?)\b/, s),
-    cameras: num(/(\d+)\s*(?:cameras?|cams?|cctv)\b/, s),
+    floors: num(new RegExp(`${N}\\s*(?:floors?|flors?|storeys?|stories|levels?)\\b`), s),
+    cameras: num(new RegExp(`${N}\\s*(?:cameras?|camras?|cams?|cctv)\\b`), s),
     retention_days: num(/(\d+)\s*-?\s*days?\b(?:\s*(?:of\s*)?(?:recording|retention|storage|backup))?/, s),
-    government: /\b(govt|government|public sector|psu|municipal|ministry)\b/.test(s),
+    government: /\b(govt|government|psu|municipal\w*|ministry|public sector|railways?|defen[cs]e|police|smart city|critical)\b/.test(s),
   }
 }

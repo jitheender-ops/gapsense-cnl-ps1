@@ -7,7 +7,7 @@ export type Obj = { [k: string]: Json }
 export const isObj = (v: Json | undefined): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 export const isRows = (v: Json | undefined): v is Obj[] => Array.isArray(v) && v.length > 0 && v.every(isObj)
 
-const RATE = /(^p|prec|recall|rate|hit|share|lift|pct|ci|delta|uplift|coverage|improvement|accuracy|ndcg|map)/i
+const RATE = /(^p|prec|recall|rate|hit|share|lift|pct|ci|delta|uplift|coverage|improvement|accuracy|ndcg|map|excess)/i
 
 export function formatCell(key: string, v: Json): string {
   if (v === null) return '–'

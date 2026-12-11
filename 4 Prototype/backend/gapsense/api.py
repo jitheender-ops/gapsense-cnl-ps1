@@ -11,6 +11,7 @@ Run: GAPSENSE_DEV=1 .venv/bin/uvicorn gapsense.api:app --port 8765   (from backe
 import hashlib
 import json
 import queue
+import re
 import sqlite3
 import threading
 from collections import defaultdict
@@ -24,6 +25,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from rapidfuzz import fuzz, process, utils
 
 from . import audit, auth, bom, business_case, catalog, db, engines, erp, ids, rank, routing
 from .auth import User
@@ -628,10 +630,10 @@ def _coverage(con, projects) -> dict[str, list[dict]]:
     owned = defaultdict(set)
     for pid, cat in con.execute(
             "SELECT x.project_id, p.category FROM (SELECT project_id, sku FROM installed_base WHERE project_id IN "
-            "(SELECT value FROM json_each(?1)) UNION SELECT project_id, sku FROM transaction_line WHERE project_id IN "
-            "(SELECT value FROM json_each(?1)) UNION SELECT project_id, sku FROM subscription WHERE project_id IN "
-            "(SELECT value FROM json_each(?1))) x JOIN product p ON p.sku = x.sku",
-            (json.dumps([p["project_id"] for p in projects]),)):
+            "(SELECT value FROM json_each(:ids)) UNION SELECT project_id, sku FROM transaction_line WHERE project_id IN "
+            "(SELECT value FROM json_each(:ids)) UNION SELECT project_id, sku FROM subscription WHERE project_id IN "
+            "(SELECT value FROM json_each(:ids))) x JOIN product p ON p.sku = x.sku",
+            {"ids": json.dumps([p["project_id"] for p in projects])}):
         owned[pid].add(cat)
     return {p["project_id"]: [{"slot": s, "owned": spec["category"] in owned[p["project_id"]]}
                               for s, spec in catalog.TEMPLATES[p["template"]].items()] for p in projects}
@@ -688,6 +690,24 @@ def health():
 @api.post("/login", response_model=Me)
 def login(body: LoginIn, request: Request, response: Response, con: Con):
     return auth.login(con, body.user_id, body.password, request, response)
+
+
+class DemoLoginIn(In):
+    user_id: str = Field(min_length=1, max_length=64)
+
+
+@api.get("/demo-login")
+def demo_login_users(con: Con):
+    """Which seeded users the login page may offer as one-click buttons (empty unless the local demo build)."""
+    if not auth.DEMO_LOGIN:
+        return {"enabled": False, "users": []}
+    rows = con.execute("SELECT user_id, name, role FROM users ORDER BY role, user_id").fetchall()
+    return {"enabled": True, "users": [dict(r) for r in rows]}
+
+
+@api.post("/demo-login", response_model=Me)
+def demo_login(body: DemoLoginIn, request: Request, response: Response, con: Con):
+    return auth.demo_login(con, body.user_id, request, response)
 
 
 @api.post("/logout", status_code=204)
@@ -792,21 +812,46 @@ def whatsapp(user_id: Id, request: Request, user: _role("seller", "solution_lead
 
 ACCOUNT_WHERE = ("FROM party p WHERE (:owner IS NULL OR p.owner_user = :owner) AND (:q IS NULL OR p.legal_name LIKE :q "
                  "ESCAPE '\\' OR p.party_id LIKE :q ESCAPE '\\' OR p.party_id IN (SELECT party_id FROM registration "
-                 "WHERE gstin LIKE :q ESCAPE '\\') OR p.party_id IN (SELECT party_id FROM source_account WHERE raw_name "
-                 "LIKE :q ESCAPE '\\' OR raw_gstin LIKE :q ESCAPE '\\')) ")
+                 "WHERE gstin LIKE :q ESCAPE '\\' OR gstin LIKE :qc ESCAPE '\\') OR p.party_id IN (SELECT party_id FROM "
+                 "source_account WHERE raw_name LIKE :q ESCAPE '\\' OR raw_gstin LIKE :q ESCAPE '\\'){tokens}) ")
+TOKEN_SQL = ("(p.legal_name LIKE :t{i} ESCAPE '\\' OR p.party_id IN (SELECT party_id FROM source_account "
+             "WHERE raw_name LIKE :t{i} ESCAPE '\\'))")
+FUZZY_MIN, FUZZY_BAND = 80, 6     # partial token-sort score to count as a typo match, and how far below the best
+
+
+def _like(s: str) -> str:
+    return "%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
 @api.get("/accounts", response_model=ListOf[AccountHit])
 def accounts(user: _role("seller", "sales_head", "finance"), con: Con, page: Page,
              q: Annotated[str | None, Query(max_length=100)] = None):
-    term = (q or "").strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    params = {"owner": user.user_id if user.role == "seller" else None, "q": f"%{term}%" if term else None,
-              "prefix": f"{term}%", "limit": page.limit, "offset": page.offset}
-    rows = con.execute(
-        "SELECT p.party_id, p.legal_name, p.is_proprietor, p.city, p.segment, p.kind, "
-        "(SELECT COUNT(*) FROM source_account s WHERE s.party_id = p.party_id) AS source_count " + ACCOUNT_WHERE
-        + "ORDER BY p.legal_name LIKE :prefix ESCAPE '\\' DESC, p.legal_name LIMIT :limit OFFSET :offset", params).fetchall()
-    total = con.execute("SELECT COUNT(*) " + ACCOUNT_WHERE, params).fetchone()[0]
+    """Substring match on names, GSTIN/PAN (spaces and dots ignored) and party id; several words match in any
+    order ('secure sai', 'sai-secure'); with no hit, the closest names by fuzzy score (typos: 'Sia Secure')."""
+    term = " ".join((q or "").split())
+    words = re.findall(r"\w+", term)
+    tokens = ([w for w in words if len(w) > 1] or ["".join(words)] if words else [])[:8]    # 'S.A.I' -> 'SAI'
+    params = {"owner": user.user_id if user.role == "seller" else None, "q": _like(term) if term else None,
+              "qc": _like(ids._clean(term)) if term else None, "prefix": _like(term)[1:],
+              "limit": page.limit, "offset": page.offset, **{f"t{i}": _like(t) for i, t in enumerate(tokens)}}
+    where = ACCOUNT_WHERE.format(tokens=" OR (" + " AND ".join(TOKEN_SQL.format(i=i) for i in range(len(tokens))) + ")"
+                                 if tokens and tokens != [term] else "")
+    select = ("SELECT p.party_id, p.legal_name, p.is_proprietor, p.city, p.segment, p.kind, "
+              "(SELECT COUNT(*) FROM source_account s WHERE s.party_id = p.party_id) AS source_count ")
+    rows = con.execute(select + where + "ORDER BY p.legal_name LIKE :prefix ESCAPE '\\' DESC, p.legal_name "
+                       "LIMIT :limit OFFSET :offset", params).fetchall()
+    total = con.execute("SELECT COUNT(*) " + where, params).fetchone()[0]
+    if not total and len(term) >= 3 and re.search(r"[^\W\d_]", term):     # no hit on a name: try typos
+        names = dict(con.execute("SELECT party_id, legal_name FROM party WHERE :owner IS NULL OR owner_user = :owner",
+                                 params).fetchall())
+        best = process.extract(term, names, scorer=fuzz.partial_token_sort_ratio, processor=utils.default_process,
+                               limit=MAX_LIMIT, score_cutoff=FUZZY_MIN)
+        keep = [pid for _, score, pid in best if score >= best[0][1] - FUZZY_BAND] if best else []
+        total = len(keep)
+        keep = keep[page.offset:page.offset + page.limit]
+        found = {r["party_id"]: r for r in con.execute(
+            select + "FROM party p WHERE p.party_id IN (SELECT value FROM json_each(?))", (json.dumps(keep),))}
+        rows = [found[pid] for pid in keep]
     return _page([{**dict(r), "legal_name": _display_name(r["party_id"], r["legal_name"], r["is_proprietor"])}
                   for r in rows], total, page)
 
@@ -827,17 +872,17 @@ def account_360(party_id: Id, user: Internal, con: Con, today: Today):
 
     pans = _pans(con, party_id)
     sources = [{**dict(r), "gstin_fix": _gstin_fix(r["raw_gstin"], pans)} for r in con.execute(
-        "SELECT src_id, division, raw_name, raw_gstin, match_method, match_score FROM source_account WHERE party_id = ?1 "
+        "SELECT src_id, division, raw_name, raw_gstin, match_method, match_score FROM source_account WHERE party_id = :pid "
         "UNION ALL SELECT s.src_id, s.division, s.raw_name, s.raw_gstin, NULL, q.score FROM steward_queue q "
-        "JOIN source_account s ON s.src_id = q.src_id WHERE q.candidate_party_id = ?1 AND q.status = 'open' "
-        "AND s.party_id IS NULL ORDER BY 1", (party_id,))]
+        "JOIN source_account s ON s.src_id = q.src_id WHERE q.candidate_party_id = :pid AND q.status = 'open' "
+        "AND s.party_id IS NULL ORDER BY 1", {"pid": party_id})]
 
     categories = [{"category": r[0], "bought": bool(r[1]), "value_12m": r[2]} for r in con.execute(
         "SELECT c.category, x.n IS NOT NULL, COALESCE(x.v, 0) FROM (SELECT DISTINCT category FROM product) c "
-        "LEFT JOIN (SELECT pr.category, COUNT(*) AS n, SUM(CASE WHEN t.inv_date >= date(?2, '-365 day') THEN t.value "
-        "ELSE 0 END) AS v FROM transaction_line t JOIN product pr ON pr.sku = t.sku WHERE t.party_id = ?1 "
-        "AND t.inv_date <= ?2 GROUP BY pr.category) x ON x.category = c.category ORDER BY 2 DESC, 3 DESC, 1",
-        (party_id, today))]
+        "LEFT JOIN (SELECT pr.category, COUNT(*) AS n, SUM(CASE WHEN t.inv_date >= date(:today, '-365 day') THEN t.value "
+        "ELSE 0 END) AS v FROM transaction_line t JOIN product pr ON pr.sku = t.sku WHERE t.party_id = :pid "
+        "AND t.inv_date <= :today GROUP BY pr.category) x ON x.category = c.category ORDER BY 2 DESC, 3 DESC, 1",
+        {"pid": party_id, "today": today})]
 
     projects = con.execute("SELECT project_id, end_customer, site_desc, template, status, expires_at, (SELECT "
                            "holder_project_id FROM project_clash c WHERE c.project_id = project.project_id) AS clash_with "
@@ -846,9 +891,9 @@ def account_360(party_id: Id, user: Internal, con: Con, today: Today):
 
     subs = con.execute(
         "SELECT s.sub_id, s.kind, pr.name AS product_name, s.expiry_date, s.reseller_id, s.value, "
-        "CAST(julianday(s.expiry_date) - julianday(?2) AS INTEGER) AS days_to_expiry FROM subscription s "
-        "JOIN product pr ON pr.sku = s.sku WHERE s.party_id = ?1 OR s.reseller_id = ?1 ORDER BY s.expiry_date LIMIT 100",
-        (party_id, today)).fetchall()
+        "CAST(julianday(s.expiry_date) - julianday(:today) AS INTEGER) AS days_to_expiry FROM subscription s "
+        "JOIN product pr ON pr.sku = s.sku WHERE s.party_id = :pid OR s.reseller_id = :pid ORDER BY s.expiry_date LIMIT 100",
+        {"pid": party_id, "today": today}).fetchall()
 
     credit = None
     if user.role in auth.ALL_ACCESS_ROLES or party["owner_user"] == user.user_id:
@@ -922,7 +967,9 @@ def dashboard(user: Head, con: Con, today: Today):
 
 
 @api.post("/sla/tick")
-def sla_tick(body: AsOfIn, request: Request, user: Head, con: Con):
+def sla_tick(body: AsOfIn, request: Request, user: Head, con: Con, today: Today):
+    if body.as_of.isoformat() < today:     # escalations cannot be undone, so the SLA clock only moves forward
+        raise HTTPException(422, f"as_of must be on or after the demo clock ({today}): the SLA clock only moves forward")
     as_of = _set_clock(request, con, user, body.as_of)
     return {"as_of": as_of, **routing.tick(con, as_of)}      # tick audits every nudge and move
 
@@ -1127,8 +1174,8 @@ def _quote(con, partner_id: str, site: dict) -> dict:
     """bom.quote with this partner's price tier, brands authorised for its GST states, and live stock."""
     segment = con.execute("SELECT segment FROM party WHERE party_id = ?", (partner_id,)).fetchone()[0]
     brands = {r[0] for r in con.execute(
-        "SELECT brand FROM partner_authorisation WHERE party_id = ?1 AND (territory = '*' OR territory IN "
-        "(SELECT state_code FROM registration WHERE party_id = ?1))", (partner_id,))}
+        "SELECT brand FROM partner_authorisation WHERE party_id = :pid AND (territory = '*' OR territory IN "
+        "(SELECT state_code FROM registration WHERE party_id = :pid))", {"pid": partner_id})}
     stock = dict(con.execute("SELECT p.sku, CASE WHEN p.recurring THEN 1000000000 ELSE COALESCE(i.on_hand + i.inbound, 0) "
                              "END FROM product p LEFT JOIN inventory i ON i.sku = p.sku").fetchall())
     try:

@@ -57,6 +57,28 @@ export function useLogin() {
   })
 }
 
+/** Local demo build only: sign in as a seeded user with one click. */
+export function useDemoLogin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (user_id: string) => api<Me>('/demo-login', { method: 'POST', body: { user_id } }),
+    onSuccess: (me) => {
+      setCsrfToken(me.csrf_token)
+      dropUserData(qc)
+      qc.setQueryData(['me'], me)
+    },
+  })
+}
+
+export function useDemoUsers() {
+  return useQuery({
+    queryKey: ['demo-login'],
+    queryFn: ({ signal }) => api<{ enabled: boolean; users: { user_id: string; name: string; role: string }[] }>('/demo-login', { signal }),
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
 export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
@@ -79,7 +101,7 @@ export const NAV: NavItem[] = [
   { to: '/finance', label: 'Finance', roles: ['finance'] },
   { to: '/build', label: 'Design a site', roles: ['partner'] },
   { to: '/projects', label: 'My projects', roles: ['partner'] },
-  { to: '/accounts', label: 'Accounts', roles: ['seller', 'solution_lead', 'sales_head', 'finance'] },
+  { to: '/accounts', label: 'Accounts', roles: ['seller', 'sales_head', 'finance'] },
 ]
 
 export const homeFor = (role: Role) => NAV.find((n) => n.roles.includes(role))?.to ?? '/accounts'

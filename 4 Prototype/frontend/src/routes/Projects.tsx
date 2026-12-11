@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button'
 import { BlockSkeleton, EmptyState, ErrorState, PageHeader, Section } from '@/components/States'
 import { api, asList } from '@/lib/api'
 import { daysUntil, formatDate, formatINRShort, humanize, parseDate } from '@/lib/format'
+import { useToday } from '@/lib/queries'
 import type { Project, Renewal } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 function Countdown({ from, to }: { from: string; to: string }) {
-  const left = daysUntil(to)
+  const left = daysUntil(to, parseDate(useToday()))
   const span = Math.max(1, (parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000)
   const pct = Math.min(100, Math.max(0, (left / span) * 100))
   const tone = left < 0 ? 'bg-destructive' : left <= 14 ? 'bg-warning' : 'bg-success'

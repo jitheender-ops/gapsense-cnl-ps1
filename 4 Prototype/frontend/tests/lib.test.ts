@@ -62,3 +62,16 @@ test('post-login redirect stays inside the app', async () => {
   for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', '/login', '', undefined, null])
     assert.equal(safePath(bad), null, String(bad))
 })
+
+test('site preview reads comma numbers and the same government words as the server', async () => {
+  const { parseSite } = await import('../src/lib/site.ts')
+  assert.equal(parseSite('Campus with 1,200 cameras on 6 flors').cameras, 1200)
+  assert.equal(parseSite('Campus with 1,200 cameras on 6 flors').floors, 6)
+  assert.equal(parseSite('Police station, 20 camras').government, true)
+  assert.equal(parseSite('Police station, 20 camras').cameras, 20)
+})
+
+test('a GSTIN typed with spaces or dashes is checked, not refused', () => {
+  assert.deepEqual(checkGstin('09 AAAUP 8175A1ZG'), { ok: true })
+  assert.deepEqual(checkGstin('09-aaaup-8175a1zg'), { ok: true })
+})
