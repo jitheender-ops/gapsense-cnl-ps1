@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { classify, diagnose } from '../src/lib/diagnose.ts'
-import type { Account360 } from '../src/lib/types.ts'
+import { cardGap, classify, diagnose } from '../src/lib/diagnose.ts'
+import type { Account360, Card } from '../src/lib/types.ts'
 
 // Sai Secure Systems as the demo world has it on 8 Dec 2026 (trimmed to the fields the diagnosis reads).
 const slots = ['ip_camera', 'nvr', 'storage_hdd', 'poe_switch', 'display', 'ups', 'cabling', 'amc', 'monitoring']
@@ -58,4 +58,15 @@ test('with no clear words it falls back to what the data shows and lists the res
   const d = diagnose(sai, 'hello')
   assert.equal(d.fromWords, false)
   assert.ok(d.others.length >= 2)
+})
+
+test('a Today card gets its kind and the same time to close as the account view', () => {
+  const site = cardGap({ engine: 'solution_gap', category: 'cabling + amc', facts: { slot: 'cabling+amc', cameras: 40 } } as unknown as Card)
+  assert.equal(site.kind, 'site')
+  assert.equal(site.estimate.label, 'About 7 business days') // 40 cameras ≈ 3 days of cabling, as 3 floors
+  const amcOnly = cardGap({ engine: 'solution_gap', category: 'amc', facts: { slot: 'amc', cameras: 44 } } as unknown as Card)
+  assert.equal(amcOnly.estimate.label, 'About 3 business days') // services only: contact, quote, start
+  const renewal = cardGap({ engine: 'renewal', category: 'endpoint_security', facts: { days_left: 42 } } as unknown as Card)
+  assert.deepEqual([renewal.kind, renewal.estimate.label, renewal.estimate.deadline], ['renewal', 'About 1 business day', 'Must finish within 42 days'])
+  assert.equal(cardGap({ engine: 'cross_sell', category: 'pc', facts: {} } as unknown as Card).estimate.label, 'About 4 business days')
 })

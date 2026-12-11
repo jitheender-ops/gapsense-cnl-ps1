@@ -80,6 +80,52 @@ export function classify(text: string): { kind: GapKind; matched: string[] }[] {
 
 const gpOf = (cards: Card[]) => cards.reduce((s, c) => s + c.est_gp, 0)
 
+const CONTACT_QUOTE: Step[] = [
+  { what: 'Contact and accept', days: 1 },
+  { what: 'Quote', days: 1 },
+]
+const SALE_STEPS: Step[] = [...CONTACT_QUOTE, { what: 'Delivery from CNL stock', days: 2 }]
+const RENEWAL_STEPS: Step[] = [
+  { what: 'Renewal quote', days: 0.5 },
+  { what: 'Order and new licence key', days: 0.5 },
+]
+
+/** Steps to fill a site's missing slots; cabling takes `cablingDays` to lay, other hardware a day. */
+function siteSteps(missing: string[], cablingDays: number, where = ''): Step[] {
+  const hardware = missing.filter((s) => !SERVICES.has(s))
+  const services = missing.filter((s) => SERVICES.has(s))
+  return [
+    ...CONTACT_QUOTE,
+    ...(hardware.length
+      ? [
+          { what: 'Delivery from CNL stock', days: 2 },
+          { what: `Install ${list(hardware.map(label))}${where}`, days: hardware.includes('cabling') ? cablingDays : 1 },
+        ]
+      : []),
+    ...(services.length ? [{ what: `Start ${list(services.map(label))}`, days: hardware.length ? 0 : 1 }] : []),
+  ]
+}
+
+const KIND_OF_ENGINE: Record<Card['engine'], GapKind> = { solution_gap: 'site', cross_sell: 'expansion', renewal: 'renewal' }
+
+/** One Today card's kind of gap and time to close. Cards carry no floor count, so cabling is sized at
+ *  about 15 cameras a day (a 40-camera, 3-floor site comes out the same as the floor rule). */
+export function cardGap(c: Card): { kind: GapKind; estimate: Gap['estimate'] } {
+  const kind = KIND_OF_ENGINE[c.engine]
+  if (kind === 'site') {
+    const missing = String(c.facts.slot ?? c.category).split(/\s*\+\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean)
+    const cameras = Number(c.facts.cameras ?? 0)
+    const steps = siteSteps(missing, Math.max(1, Math.ceil(cameras / 15)), cameras ? `, ${cameras} cameras` : '')
+    return { kind, estimate: { label: days(steps), steps } }
+  }
+  if (kind === 'renewal') {
+    const left = Number(c.facts.days_left ?? NaN)
+    const deadline = Number.isNaN(left) ? undefined : left < 0 ? 'Already lapsed: renew now' : `Must finish within ${left} days`
+    return { kind, estimate: { label: days(RENEWAL_STEPS), steps: RENEWAL_STEPS, deadline } }
+  }
+  return { kind, estimate: { label: days(SALE_STEPS), steps: SALE_STEPS } }
+}
+
 // ponytail: fixed rule-of-thumb durations (contact 1, quote 1, delivery 2, install 1 per floor); replace with
 // measured lead times once won cards record their delivery dates.
 export function findGaps(a: Account360, kind: GapKind): Finding {
@@ -90,19 +136,8 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
         .map((p) => ({ p, missing: p.coverage.filter((c) => !c.owned).map((c) => c.slot) }))
         .filter((x) => x.missing.length)
         .map(({ p, missing }): Gap => {
-          const hardware = missing.filter((s) => !SERVICES.has(s))
           const floors = Number(/(\d+)\s*floors?/i.exec(p.site_desc)?.[1] ?? 1)
-          const steps: Step[] = [
-            { what: 'Contact and accept', days: 1 },
-            { what: 'Quote', days: 1 },
-            ...(hardware.length
-              ? [
-                  { what: 'Delivery from CNL stock', days: 2 },
-                  { what: `Install ${list(hardware.map(label))}${floors > 1 ? `, ${floors} floors` : ''}`, days: hardware.includes('cabling') ? floors : 1 },
-                ]
-              : []),
-            ...(missing.some((s) => SERVICES.has(s)) ? [{ what: `Start ${list(missing.filter((s) => SERVICES.has(s)).map(label))}`, days: hardware.length ? 0 : 1 }] : []),
-          ]
+          const steps = siteSteps(missing, floors, floors > 1 ? `, ${floors} floors` : '')
           return {
             title: `${p.end_customer}: add ${list(missing.map(label))}`,
             detail: `${p.x_of_n} components today (${p.site_desc}).`,
@@ -118,11 +153,7 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
     }
     case 'expansion': {
       const cs = cards.filter((c) => c.engine === 'cross_sell').sort((x, y) => y.est_gp - x.est_gp)
-      const steps: Step[] = [
-        { what: 'Contact and accept', days: 1 },
-        { what: 'Quote', days: 1 },
-        { what: 'Delivery from CNL stock', days: 2 },
-      ]
+      const steps = SALE_STEPS
       return {
         kind,
         gaps: cs.map((c) => ({
@@ -140,10 +171,7 @@ export function findGaps(a: Account360, kind: GapKind): Finding {
           s.days_to_expiry <= 90 &&
           !a.subscriptions.some((o) => o.product_name === s.product_name && o.expiry_date > s.expiry_date),
       )
-      const steps: Step[] = [
-        { what: 'Renewal quote', days: 0.5 },
-        { what: 'Order and new licence key', days: 0.5 },
-      ]
+      const steps = RENEWAL_STEPS
       return {
         kind,
         gaps: due.map((s) => ({

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import ClickSpark, { type ClickSparkHandle } from '@/components/reactbits/ClickSpark'
 import SpotlightCard from '@/components/reactbits/SpotlightCard'
 import { DueLine, GuardrailChips, ReasonText } from '@/components/CardBits'
+import { CardTimeToClose } from '@/components/Diagnose'
 import { actionTitle, contextTitle, ENGINE_LABEL } from '@/lib/cards'
 import { LangToggle } from '@/components/AppShell'
 import { Prov } from '@/components/Prov'
@@ -194,6 +195,7 @@ function DigestCard({ card, selected, onSelect, onDecide, notNowOpen, setNotNowO
 
         <ReasonText text={card.reason_text} exploration={card.exploration} />
         <GuardrailChips card={card} />
+        <CardTimeToClose card={card} />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <div className="flex items-center gap-3">

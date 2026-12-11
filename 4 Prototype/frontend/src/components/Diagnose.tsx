@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { diagnose, findGaps, KINDS, type GapKind } from '@/lib/diagnose'
+import { cardGap, diagnose, findGaps, KINDS, type GapKind } from '@/lib/diagnose'
 import { formatINRShort } from '@/lib/format'
 import { FileX, RefreshCw, ScanSearch, Timer, TrendingUp, Wallet, Wrench, type LucideIcon } from '@/lib/icons'
-import type { Account360 } from '@/lib/types'
+import type { Account360, Card } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 // Each kind of gap keeps one colour and icon wherever it shows (class strings kept whole for Tailwind).
@@ -185,5 +185,32 @@ export function Diagnose({ account }: { account: Account360 }) {
         ) : null}
       </div>
     </section>
+  )
+}
+
+/** On a Today card: which kind of gap it fills and how long it takes to close, with the steps. */
+export function CardTimeToClose({ card }: { card: Card }) {
+  const { kind, estimate } = cardGap(card)
+  const { Icon, pill } = LOOK[kind]
+  return (
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
+      <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium', pill)}>
+        <Icon className="size-3.5" aria-hidden />
+        {KINDS[kind].label}
+      </span>
+      <span className="inline-flex items-center gap-1 font-semibold">
+        <Timer className="size-3.5 text-primary" aria-hidden />
+        {estimate.label} to close
+      </span>
+      <span className="text-muted-foreground">
+        {estimate.steps
+          .filter((s) => s.days > 0)
+          .map((s) => `${s.what.charAt(0).toLowerCase()}${s.what.slice(1)} ${stepDays(s.days)}`)
+          .join(', ')}
+      </span>
+      {estimate.deadline ? (
+        <span className="rounded-md bg-warning-panel px-2 py-0.5 font-medium text-warning-ink">{estimate.deadline}</span>
+      ) : null}
+    </div>
   )
 }
