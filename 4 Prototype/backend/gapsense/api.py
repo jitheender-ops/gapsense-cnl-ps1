@@ -1223,6 +1223,20 @@ def partner_bom(body: SiteIn, user: Partner, con: Con):
     return {**_quote(con, user.party_id, _site(body)), "provenance": PARTNER_PROV}
 
 
+@api.post("/site/read")
+def read_site(body: SiteIn, user: Partner):
+    """What the builder reads from the text, for the live preview: the same parse /bom uses, so they never disagree."""
+    try:
+        s = bom.normalise_site(_site(body))
+    except HTTPException as e:
+        return {"error": e.detail}
+    except ValueError as e:
+        return {"error": str(e)}
+    return {"site_type": s["site_type"], "cameras": s["cameras"], "floors": s["floors"],
+            "retention_days": s["retention_days"], "government": s["is_government"],
+            "outdoor_cameras": s["outdoor_cameras"], "resolution_mp": s["resolution_mp"], "assumed": s["assumed"]}
+
+
 PROJECT_SQL = ("SELECT project_id, end_customer, site_desc, template, registered_at, expires_at, est_value, "
                f"CASE WHEN status IN {bom.OPEN} AND expires_at < :today THEN 'expired' ELSE status END AS status "
                "FROM project ")

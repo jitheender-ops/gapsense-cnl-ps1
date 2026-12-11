@@ -253,3 +253,35 @@ def test_solution_coverage_six_of_nine(con):
     assert cov["x_of_n"] == "6 of 9" and cov["missing"] == ["cabling", "amc", "monitoring"]
     with pytest.raises(ValueError):
         bom.solution_coverage(con, "nope")
+
+
+# Inputs a judge might type: each must read right, or be refused with a message (never a wrong BOM).
+@pytest.mark.parametrize("text, want", [
+    ("CCTV for 3 floors with 15 cameras on each floor", {"cameras": 45, "floors": 3}),
+    ("4 floors x 10 cameras", {"cameras": 40, "floors": 4}),
+    ("2 buildings with 40 cameras each", {"cameras": 80}),
+    ("Need 40 Nos. cameras", {"cameras": 40}),
+    ("upgrade 20 old analog cameras to IP, office", {"cameras": 20}),
+    ("Hospital: 3 floors; cameras 40; retention 30 days", {"cameras": 40, "floors": 3, "retention_days": 30}),
+    ("40-camera office", {"cameras": 40}),
+    ("basement + 4 floors, 50 cameras", {"floors": 5}),
+    ("50 cameras, 1.5 months recording", {"retention_days": 45}),
+    ("non-government school 30 cameras", {"is_government": False}),
+    ("12 outdoor 2MP cameras", {"cameras": 12, "outdoor_cameras": 12, "resolution_mp": 2}),
+    ("40 camera chahiye, 3 floor, 1 mahina recording", {"cameras": 40, "floors": 3, "retention_days": 30}),
+])
+def test_judge_inputs_read_right(text, want):
+    site = bom.parse_site(text)
+    assert {k: site[k] for k in want} == want
+    assert sum(l["qty"] for l in bom.quote(site)["lines"] if l["slot"] == "ip_camera") == site["cameras"]
+
+
+@pytest.mark.parametrize("text", ["1 lakh cameras", "hello", "2.5 cameras", "40 cameras 400 days recording"])
+def test_impossible_inputs_are_refused_with_a_message(text):
+    with pytest.raises(ValueError):
+        bom.parse_site(text)
+
+
+def test_storage_beyond_recorders_is_refused_not_half_quoted():
+    with pytest.raises(ValueError, match="TB of recording"):
+        bom.quote(bom.parse_site("2000 cameras 365 days 8MP h.264"))

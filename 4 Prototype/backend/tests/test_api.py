@@ -207,6 +207,7 @@ ROUTES = [  # method, path, body, roles allowed (others: 403; anonymous: 401)
     ("POST", "/api/steward/1", {"action": "reject"}, {"finance"}),
     ("POST", f"/api/credit/{SAI}/kill-switch", {"on": False, "reason": "matrix check"}, {"finance"}),
     ("POST", "/api/bom", {"site_desc": "office, 2 floors, 12 cameras"}, {"partner"}),
+    ("POST", "/api/site/read", {"site_desc": "office, 2 floors, 12 cameras"}, {"partner"}),
     ("POST", "/api/projects", PROJECT_BODY, {"partner"}),
     ("GET", "/api/projects", None, {"partner"}),
     ("GET", "/api/projects/P-ANDHERI", None, "*"),
@@ -671,3 +672,12 @@ def test_demo_login_is_off_outside_the_demo_build(app, monkeypatch):
     c = TestClient(app, base_url=HTTPS)
     assert c.get("/api/demo-login").json() == {"enabled": False, "users": []}
     assert c.post("/api/demo-login", json={"user_id": "s.rao"}).status_code == 404
+
+
+def test_site_read_matches_what_the_bom_uses(as_):
+    sai = as_("sai")
+    text = "CCTV for 3 floors with 15 cameras on each floor"
+    r = sai.post("/api/site/read", json={"site_desc": text}).json()
+    site = sai.post("/api/bom", json={"site_desc": text}).json()["site"]
+    assert (r["cameras"], r["floors"]) == (site["cameras"], site["floors"]) == (45, 3)
+    assert "error" in sai.post("/api/site/read", json={"site_desc": "a nice office"}).json()

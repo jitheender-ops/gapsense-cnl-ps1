@@ -115,8 +115,9 @@ def parse_site(text: str) -> dict:
                    r"(?:(?!(?:fl(?:oo|o|ou)rs?|stor\w*|levels?|days?|weeks?|months?|years?|indoor|outdoor|hours?|min\w*|mp|k|p)\b)"
                    r"[a-z]+\s+){0,2}" + _CAM,
                 r"\bcam(?:era)?s?\s*(?:count)?\s*[:=(-]?\s*(\d+)\b(?!\s*-?\s*(?:fl|stor|level|day|week|month|year|mp|h\b|hours?|min))")
+    basements = _num(t, r"(\d+)\s*basements?") or (1 if re.search(r"\bbasement\b", t) else 0)
     if per_floor is not None:
-        cams = per_floor * (floors_for_cams or 1)
+        cams = per_floor * ((floors_for_cams or 1) + (basements if floors_for_cams else 0))   # each level, basement too
     elif cams is not None and (m := re.search(r"(\d+)\s*(?:buildings?|blocks?|wings?|towers?|branch(?:es)?|sites?|shops?|stores?)"
                                               r"\b[^.;]{0,30}?\b" + str(cams) + r"\s*" + _CAM + r"\s*(?:in\s+)?each\b", t)):
         cams *= int(m.group(1))                                   # '2 buildings with 40 cameras each'
@@ -136,8 +137,8 @@ def parse_site(text: str) -> dict:
         floors = g + 1
     if floors is None and re.search(r"single[- ]floor|ground floor only", t):
         floors = 1
-    if floors is not None and (b := _num(t, r"(\d+)\s*basements?") or (1 if re.search(r"\bbasement\b", t) else 0)):
-        floors += b                                               # 'basement + 4 floors' is 5 levels to cover
+    if floors is not None and basements:
+        floors += basements                                              # 'basement + 4 floors' is 5 levels to cover
     if floors is not None:
         site["floors"] = floors
 
