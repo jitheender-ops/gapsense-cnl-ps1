@@ -10,13 +10,29 @@ import { safePath } from '@/lib/api'
 import { homeFor, useDemoLogin, useDemoUsers, useLogin, useMe } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
-// The five people a gap passes through, in the order the demo script walks them.
+// The five people a gap passes through, in the order the demo script walks them. Each has its own colour,
+// carried by its icon tile, hover ring and glow (class strings kept whole so Tailwind sees them).
 const FEATURED = [
-  { id: 'sai', title: 'Partner', who: 'Design a site and register it', Icon: PencilRuler },
-  { id: 's.rao', title: 'Seller', who: "Today's ranked cards, WhatsApp, Hindi and Telugu", Icon: Inbox },
-  { id: 'sl.surveillance', title: 'Solution Lead', who: 'Cards escalated after 7 business days', Icon: UserRoundCog },
-  { id: 'head', title: 'Sales head', who: 'Dashboard, advance time, evidence', Icon: LayoutDashboard },
-  { id: 'fin', title: 'Finance', who: 'Steward queue and audit chain', Icon: Landmark },
+  {
+    id: 'sai', title: 'Partner', who: 'Design a site and register it', Icon: PencilRuler,
+    tile: 'from-emerald-400 to-teal-600 shadow-emerald-500/30', hover: 'hover:ring-emerald-500/35 hover:shadow-emerald-500/15', arrow: 'group-hover:bg-emerald-500',
+  },
+  {
+    id: 's.rao', title: 'Seller', who: "Today's ranked cards, WhatsApp, Hindi and Telugu", Icon: Inbox,
+    tile: 'from-indigo-400 to-indigo-600 shadow-indigo-500/30', hover: 'hover:ring-indigo-500/35 hover:shadow-indigo-500/15', arrow: 'group-hover:bg-indigo-500',
+  },
+  {
+    id: 'sl.surveillance', title: 'Solution Lead', who: 'Cards escalated after 7 business days', Icon: UserRoundCog,
+    tile: 'from-violet-400 to-fuchsia-600 shadow-fuchsia-500/30', hover: 'hover:ring-fuchsia-500/35 hover:shadow-fuchsia-500/15', arrow: 'group-hover:bg-fuchsia-500',
+  },
+  {
+    id: 'head', title: 'Sales head', who: 'Dashboard, advance time, evidence', Icon: LayoutDashboard,
+    tile: 'from-sky-400 to-blue-600 shadow-sky-500/30', hover: 'hover:ring-sky-500/35 hover:shadow-sky-500/15', arrow: 'group-hover:bg-sky-500',
+  },
+  {
+    id: 'fin', title: 'Finance', who: 'Steward queue and audit chain', Icon: Landmark,
+    tile: 'from-amber-300 to-orange-500 shadow-orange-500/30', hover: 'hover:ring-orange-500/35 hover:shadow-orange-500/15', arrow: 'group-hover:bg-orange-500',
+  },
 ]
 
 const DEMO = [
@@ -43,9 +59,9 @@ const SLA = ['T+0', 'T+1', 'T+2', 'T+3', 'T+7']
 
 // Numbers the Evidence screen shows (backend/data/eval_*.json).
 const PROOF = [
-  { figure: '11.1%', vs: 'vs 9.0%', text: 'P@10 on a blind test; the truth file was sealed with SHA-256 before modelling' },
-  { figure: '2.0×', vs: 'popularity', text: 'on real sales: UCI Online Retail II, 5,852 customers, 95% CI 1.9× to 2.2×' },
-  { figure: '13', vs: 'lines', text: 'bill of materials from one sentence describing a 40-camera office' },
+  { figure: '11.1%', vs: 'vs 9.0%', ink: 'from-emerald-300 to-teal-400', text: 'P@10 on a blind test; the truth file was sealed with SHA-256 before modelling' },
+  { figure: '2.0×', vs: 'popularity', ink: 'from-indigo-300 to-violet-300', text: 'on real sales: UCI Online Retail II, 5,852 customers, 95% CI 1.9× to 2.2×' },
+  { figure: '13', vs: 'lines', ink: 'from-amber-200 to-orange-400', text: 'bill of materials from one sentence describing a 40-camera office' },
 ]
 
 export default function Login() {
@@ -131,8 +147,8 @@ export default function Login() {
     </form>
   )
 
-  // One person in the flow: a node on the rail, the role, and what they do in the demo.
-  const person = ({ Icon, ...d }: (typeof FEATURED)[number], i: number) => {
+  // One person in the flow: a coloured tile on the rail, the role, and what they do in the demo.
+  const person = ({ Icon, tile, hover, arrow, ...d }: (typeof FEATURED)[number]) => {
     const busy = demo.isPending && demo.variables === d.id
     return (
       <li key={d.id} className="relative">
@@ -141,26 +157,30 @@ export default function Login() {
           aria-label={`Sign in as ${d.title}, ${d.who}`}
           disabled={demo.isPending}
           onClick={() => demo.mutate(d.id, { onSuccess: (u) => navigate(from ?? homeFor(u.role), { replace: true }) })}
-          className="group flex w-full items-center gap-4 rounded-lg border border-transparent py-2.5 pr-3 pl-1 text-left transition-colors hover:border-border hover:bg-card focus-visible:border-border focus-visible:bg-card disabled:opacity-60"
+          className={cn(
+            'group flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-black/[0.06] bg-white/80 p-3 text-left shadow-sm ring-1 ring-transparent backdrop-blur-sm transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg focus-visible:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60 motion-reduce:hover:translate-y-0 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]',
+            hover,
+          )}
         >
           <span
             aria-hidden
-            className={cn(
-              'relative z-10 grid size-[38px] shrink-0 place-items-center rounded-full border bg-background text-sm font-semibold transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground',
-              i === 0 && 'border-success/60 text-success',
-              i === 4 && 'border-warning/60 text-warning',
-            )}
+            className={cn('grid size-11 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-lg ring-1 ring-white/30 ring-inset', tile)}
           >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
+            {busy ? <Loader2 className="size-5 animate-spin" /> : <Icon className="size-5" />}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-base font-semibold">{d.title}</span>
+            <span className="text-base font-semibold tracking-tight">{d.title}</span>
             <span className="text-sm text-muted-foreground">{d.who}</span>
           </span>
-          <ArrowRight
+          <span
             aria-hidden
-            className="size-4 shrink-0 text-muted-foreground opacity-0 transition-[opacity,transform] group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
-          />
+            className={cn(
+              'grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors duration-200 group-hover:text-white',
+              arrow,
+            )}
+          >
+            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </span>
         </button>
       </li>
     )
@@ -175,18 +195,31 @@ export default function Login() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SyntheticBanner />
-      <div className="grid flex-1 lg:grid-cols-[minmax(440px,1fr)_1.25fr]">
-        <main className="flex flex-col justify-center px-5 py-10 sm:px-12 lg:py-14">
+      <div className="grid flex-1 lg:grid-cols-[minmax(460px,1fr)_1.2fr]">
+        <main className="relative isolate flex flex-col justify-center overflow-hidden px-5 py-10 sm:px-12 lg:py-14">
+          {/* Soft emerald and indigo light behind the role list. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(40rem_28rem_at_0%_0%,rgb(16_185_129/0.14),transparent_70%),radial-gradient(36rem_30rem_at_100%_100%,rgb(99_102_241/0.14),transparent_70%)]"
+          />
           <div className="mx-auto w-full max-w-md">
-            <div className="flex items-center gap-2.5">
-              <Mark className="scale-125" />
-              <span className="text-lg font-semibold tracking-tight">GapSense</span>
-              <span className="text-sm text-muted-foreground">for CNL</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Mark className="scale-125" />
+                <span className="text-lg font-semibold tracking-tight">GapSense</span>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                <span className="relative flex size-2" aria-hidden>
+                  <span className="absolute inline-flex size-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
+                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                </span>
+                Live demo for CNL
+              </span>
             </div>
-            <h1 className="mt-10 text-[32px] leading-[1.1] font-semibold tracking-tight sm:text-4xl">
+            <h1 className="mt-12 text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
               {oneClick ? 'Who are you today?' : 'Sign in'}
             </h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
               {oneClick
                 ? 'Every gap passes through these five people, from the partner who builds the site to Finance, who keeps the records clean. Pick one to sign in; no password in the demo.'
                 : 'Use the account your branch admin gave you.'}
@@ -198,8 +231,8 @@ export default function Login() {
                   Demo accounts
                 </h2>
                 {demoError}
-                <ol className="relative flex flex-col gap-2 before:absolute before:top-6 before:bottom-6 before:left-[19px] before:w-px before:bg-border">
-                  {FEATURED.map((d, i) => person(d, i))}
+                <ol className="relative flex flex-col gap-3 before:absolute before:top-8 before:bottom-8 before:left-[34px] before:w-0.5 before:rounded-full before:bg-linear-to-b before:from-emerald-400 before:via-fuchsia-400 before:to-orange-400 before:opacity-50">
+                  {FEATURED.map(person)}
                 </ol>
               </section>
             ) : (
@@ -225,109 +258,128 @@ export default function Login() {
   )
 }
 
-/** The right panel: one real card from the demo world, shown the way a seller meets it. */
+/** The right panel: one real card from the demo world, lit like a stage. Always dark, in either theme. */
 function Story() {
   return (
     <aside
       aria-label="What GapSense does"
-      className="relative flex flex-col justify-center gap-8 overflow-hidden bg-nav px-5 py-12 text-nav-foreground sm:px-12 lg:px-14"
+      className="relative isolate flex flex-col justify-center overflow-hidden bg-[#0a0d24] px-5 py-10 lg:py-6 text-slate-300 sm:px-12 lg:px-14"
     >
-      {/* Faint 3×3 tiling: the solution grid the product is built around. */}
+      {/* Mesh light: indigo above, emerald (owned) to the right, saffron (gap) below. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(42rem_30rem_at_15%_0%,rgb(79_70_229/0.55),transparent_70%),radial-gradient(30rem_26rem_at_100%_35%,rgb(16_185_129/0.28),transparent_70%),radial-gradient(36rem_24rem_at_55%_110%,rgb(245_158_11/0.30),transparent_70%)]"
       />
-      <div className="relative mx-auto w-full max-w-xl">
-        <p className="max-w-lg text-2xl leading-snug font-medium tracking-tight text-white sm:text-[28px]">
-          Three divisions&rsquo; records become one account. Every gap is ranked by profit per day of cash, with one owner
-          and a deadline.
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_60%_45%,black,transparent_72%)]"
+      />
+      <div className="mx-auto w-full max-w-xl">
+        <p className="max-w-lg text-[28px] leading-tight font-semibold tracking-tight text-balance text-white sm:text-[30px]">
+          Three divisions&rsquo; records become one account. Every gap is ranked by profit per day of cash, with one owner and a
+          deadline.
         </p>
 
-        <ul className="mt-8 flex flex-wrap gap-2 text-xs" aria-label="Division records for Sai Secure Systems">
+        <ul className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Division records for Sai Secure Systems">
           {DIVISIONS.map((d) => (
             <li
               key={d.name}
               className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1',
-                d.joined ? 'border-white/15 text-white/85' : 'border-dashed border-amber-400/60 text-amber-200',
+                'flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-md',
+                d.joined ? 'border-white/15 bg-white/[0.06] text-white/90' : 'border-dashed border-amber-300/60 bg-amber-400/10 text-amber-100',
               )}
             >
-              <span className={cn('size-1.5 rounded-full', d.joined ? 'bg-green-400' : 'bg-amber-400')} aria-hidden />
+              <span
+                className={cn('size-1.5 rounded-full', d.joined ? 'bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400' : 'bg-amber-400 shadow-[0_0_8px] shadow-amber-400')}
+                aria-hidden
+              />
               <span className="font-medium">{d.name}</span>
-              <span className={d.joined ? 'text-white/55' : 'text-amber-200/75'}>{d.joined ? `joined by ${d.key}` : d.key}</span>
+              <span className={d.joined ? 'text-white/55' : 'text-amber-100/75'}>{d.joined ? `joined by ${d.key}` : d.key}</span>
             </li>
           ))}
         </ul>
 
-        <article
-          aria-label="Example card: Sai Secure Systems, Andheri office"
-          className="mt-4 rounded-xl bg-card p-5 text-card-foreground shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10 sm:p-6"
-        >
-          <header className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Second in the seller&rsquo;s Today list</p>
-              <h2 className="mt-1 text-lg leading-snug font-semibold">Sai Secure Systems</h2>
-              <p className="text-sm text-muted-foreground">Andheri office, Mumbai</p>
-            </div>
-            <span className="shrink-0 rounded-md bg-warning-panel px-2 py-1 text-xs font-semibold text-warning-ink">
-              Add cabling + AMC
-            </span>
-          </header>
-
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-            <SolutionGrid coverage={ANDHERI} xOfN="6 of 9" size="md" />
-            <div className="sm:text-right">
-              <p className="num text-4xl leading-none font-semibold tracking-tight text-primary sm:text-5xl">₹1,046</p>
-              <p className="mt-1.5 text-xs text-muted-foreground">profit per day of working capital</p>
-            </div>
-          </div>
-
-          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border text-sm">
-            <div className="bg-card px-3 py-2">
-              <dt className="text-xs text-muted-foreground">Order</dt>
-              <dd className="num font-medium">₹1,88,200</dd>
-            </div>
-            <div className="bg-card px-3 py-2">
-              <dt className="text-xs text-muted-foreground">Gross profit</dt>
-              <dd className="num font-medium">₹40,460</dd>
-            </div>
-          </dl>
-
-          <footer className="mt-5">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span>
-                <span className="text-muted-foreground">Owner </span>
-                <span className="font-medium">Seller, Mumbai</span>
+        {/* Gradient hairline border around the card: emerald (owned) through indigo to saffron (gap). */}
+        <div className="mt-5 rounded-[22px] bg-linear-to-br from-emerald-300/80 via-indigo-300/40 to-amber-300/80 p-px shadow-[0_40px_100px_-30px_rgb(79_70_229/0.7)]">
+          <article
+            aria-label="Example card: Sai Secure Systems, Andheri office"
+            className="rounded-[21px] bg-card p-5 text-card-foreground sm:p-6"
+          >
+            <header className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                  #2 in the seller&rsquo;s Today list
+                </span>
+                <h2 className="mt-2.5 text-xl leading-snug font-semibold tracking-tight">Sai Secure Systems</h2>
+                <p className="text-sm text-muted-foreground">Andheri office, Mumbai</p>
+              </div>
+              <span className="shrink-0 rounded-lg bg-linear-to-br from-amber-300 to-orange-400 px-2.5 py-1 text-xs font-semibold text-amber-950 shadow-md shadow-orange-500/20">
+                Add cabling + AMC
               </span>
-              <span className="text-muted-foreground">Business days to escalation</span>
-            </div>
-            <ol className="mt-2 flex" aria-label="Deadline: T+0 today, moves to the Solution Lead at T+7">
-              {SLA.map((s, i) => (
-                <li
-                  key={s}
-                  aria-current={i === 0 ? 'step' : undefined}
-                  className={cn(
-                    'chevron -mr-1 flex h-7 flex-1 items-center justify-center text-[11px] font-semibold',
-                    i === 0 && 'bg-[var(--stage-early)] text-white',
-                    i > 0 && i < 4 && 'bg-muted text-muted-foreground',
-                    i === 4 && 'bg-warning-panel text-warning-ink',
-                  )}
-                >
-                  {s}
-                </li>
-              ))}
-            </ol>
-          </footer>
-        </article>
+            </header>
 
-        <ul className="mt-10 grid gap-5 sm:grid-cols-3 sm:gap-6" aria-label="Evidence">
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+              <SolutionGrid coverage={ANDHERI} xOfN="6 of 9" size="md" />
+              <div className="sm:text-right">
+                <p className="num bg-linear-to-br from-emerald-500 to-teal-600 bg-clip-text text-5xl leading-none font-bold tracking-tight text-transparent dark:from-emerald-300 dark:to-teal-400">
+                  ₹1,046
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">profit per day of working capital</p>
+              </div>
+            </div>
+
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+              <div className="rounded-xl bg-muted/70 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">Order</dt>
+                <dd className="num mt-0.5 font-semibold">₹1,88,200</dd>
+              </div>
+              <div className="rounded-xl bg-muted/70 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">Gross profit</dt>
+                <dd className="num mt-0.5 font-semibold">₹40,460</dd>
+              </div>
+            </dl>
+
+            <footer className="mt-4">
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="flex items-center gap-2">
+                  <span className="grid size-6 place-items-center rounded-full bg-linear-to-br from-indigo-400 to-indigo-600 text-white" aria-hidden>
+                    <Inbox className="size-3.5" />
+                  </span>
+                  <span>
+                    <span className="text-muted-foreground">Owner </span>
+                    <span className="font-medium">Seller, Mumbai</span>
+                  </span>
+                </span>
+                <span className="text-muted-foreground">Business days to escalation</span>
+              </div>
+              <ol className="mt-2.5 flex" aria-label="Deadline: T+0 today, moves to the Solution Lead at T+7">
+                {SLA.map((s, i) => (
+                  <li
+                    key={s}
+                    aria-current={i === 0 ? 'step' : undefined}
+                    className={cn(
+                      'chevron -mr-1 flex h-8 flex-1 items-center justify-center text-[11px] font-semibold',
+                      i === 0 && 'bg-linear-to-r from-indigo-500 to-indigo-600 text-white',
+                      i > 0 && i < 4 && 'bg-muted text-muted-foreground',
+                      i === 4 && 'bg-linear-to-r from-amber-300 to-orange-400 text-amber-950',
+                    )}
+                  >
+                    {s}
+                  </li>
+                ))}
+              </ol>
+            </footer>
+          </article>
+        </div>
+
+        <ul className="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Evidence">
           {PROOF.map((p) => (
-            <li key={p.figure} className="border-t border-white/15 pt-3">
+            <li key={p.figure} className="rounded-2xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur-md">
               <p className="flex items-baseline gap-1.5">
-                <span className="num text-2xl font-semibold tracking-tight text-white">{p.figure}</span>
+                <span className={cn('num bg-linear-to-br bg-clip-text text-3xl font-bold tracking-tight text-transparent', p.ink)}>{p.figure}</span>
                 <span className="text-xs text-white/60">{p.vs}</span>
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-white/65">{p.text}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-white/70">{p.text}</p>
             </li>
           ))}
         </ul>
