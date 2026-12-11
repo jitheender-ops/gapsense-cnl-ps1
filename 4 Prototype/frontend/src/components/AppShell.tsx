@@ -9,6 +9,7 @@ import { prefetchRoutes } from '@/lib/routes'
 import { NAV, ROLE_LABEL, useLogout } from '@/lib/session'
 import type { Me } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { SectionNav } from '@/components/SectionNav'
 
 const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })))
 
@@ -166,6 +167,7 @@ export function AppShell({ me }: { me: Me }) {
             </Button>
           </div>
         </header>
+        <SectionNav />
         </div>
 
         <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-28 sm:px-6 lg:pb-10">

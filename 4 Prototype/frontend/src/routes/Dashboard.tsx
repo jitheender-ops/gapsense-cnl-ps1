@@ -323,7 +323,7 @@ export default function DashboardPage() {
         </Kpi>
       </dl>
 
-      <Section title="Pipeline by SLA stage" aside="Business days since the card was created">
+      <Section title="Pipeline by SLA stage" nav="Pipeline" aside="Business days since the card was created">
         <SlaChevrons counts={stageCounts} />
       </Section>
 
@@ -350,7 +350,7 @@ export default function DashboardPage() {
           )}
         </Section>
 
-        <Section id="held" title="Held by safety checks" aside="Logged with a reason code">
+        <Section id="held" title="Held by safety checks" nav="Held" aside="Logged with a reason code">
           {d.suppressions.length ? (
             <div className="h-56" role="img" aria-label={d.suppressions.map((s) => `${humanize(s.reason)} ${s.count}`).join(', ')}>
               <ResponsiveContainer width="100%" height="100%">
@@ -375,7 +375,7 @@ export default function DashboardPage() {
         <Section id="sellers" title="Sellers" aside="Overdue: open cards past their due date">
           {d.sellers.length ? <SellerTable rows={d.sellers} /> : <p className="text-sm text-muted-foreground">No sellers with cards.</p>}
         </Section>
-        <Section title="Randomised test arms" aside="Accounts are assigned before any card is shown">
+        <Section title="Randomised test arms" nav="Test arms" aside="Accounts are assigned before any card is shown">
           {d.arms.length ? (
             <Table>
               <TableHeader>

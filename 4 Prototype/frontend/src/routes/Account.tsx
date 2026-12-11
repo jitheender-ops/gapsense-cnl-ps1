@@ -119,7 +119,7 @@ export default function AccountPage() {
 
       <Diagnose account={a} />
 
-      <Section title="One account, joined across divisions" aside="Same PAN = same company; same GSTIN = same registration">
+      <Section title="One account, joined across divisions" nav="Divisions" aside="Same PAN = same company; same GSTIN = same registration">
         <JoinView account={a} />
       </Section>
 
@@ -154,7 +154,7 @@ export default function AccountPage() {
             )}
           </Section>
 
-          <Section title="Open recommendations" aside={openLabel(a.open_cards)}>
+          <Section title="Open recommendations" nav="Recommendations" aside={openLabel(a.open_cards)}>
             {a.open_cards.length ? (
               <ul className="flex flex-col gap-2">
                 {a.open_cards.map((c) => (
@@ -182,11 +182,11 @@ export default function AccountPage() {
             </Section>
           ) : null}
 
-          <Section title="Category coverage" aside="Last 12 months">
+          <Section title="Category coverage" nav="Coverage" aside="Last 12 months">
             {a.categories.length ? <CategoryStrip categories={a.categories} /> : <p className="text-sm text-muted-foreground">No purchases on record.</p>}
           </Section>
 
-          <Section title="Subscriptions and renewals">
+          <Section title="Subscriptions and renewals" nav="Renewals">
             {a.subscriptions.length === 0 ? (
               <p className="text-sm text-muted-foreground">No AMCs, licences or monitoring on record.</p>
             ) : (

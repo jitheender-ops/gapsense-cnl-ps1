@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { More } from '@/components/States'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -64,13 +65,15 @@ export function HoldReasons({ reasons }: { reasons: string[] }) {
   const known = reasons.filter((r) => HOLD_REASON[r])
   if (!known.length) return null
   return (
-    <ul className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
-      {known.map((r) => (
-        <li key={r}>
-          <span className="font-medium text-foreground">{humanize(r)}:</span> {HOLD_REASON[r]}.
-        </li>
-      ))}
-    </ul>
+    <More label="What each reason means">
+      <ul className="flex flex-col gap-1">
+        {known.map((r) => (
+          <li key={r}>
+            <span className="font-medium text-foreground">{humanize(r)}:</span> {HOLD_REASON[r]}.
+          </li>
+        ))}
+      </ul>
+    </More>
   )
 }
 

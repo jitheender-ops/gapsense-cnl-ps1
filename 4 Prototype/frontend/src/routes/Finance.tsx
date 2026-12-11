@@ -95,7 +95,7 @@ function StewardQueue() {
   })
 
   return (
-    <Section title="Data steward queue" aside={total.data !== undefined ? `${total.data.toLocaleString('en-IN')} waiting${q.data && q.data.length < total.data ? `, top ${q.data.length} shown` : ''}` : undefined}>
+    <Section title="Data steward queue" nav="Steward queue" aside={total.data !== undefined ? `${total.data.toLocaleString('en-IN')} waiting${q.data && q.data.length < total.data ? `, top ${q.data.length} shown` : ''}` : undefined}>
       <p className="mb-4 max-w-prose text-sm text-muted-foreground">
         Records without a usable tax ID, or with a GSTIN that fails its check character, wait here instead of being merged automatically.
       </p>

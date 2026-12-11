@@ -63,14 +63,36 @@ export function PageHeader({ title, children, actions }: { title: string; childr
   )
 }
 
-export function Section({ id, title, aside, children, className }: { id?: string; title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** A card-like block of a page. It shows in the page's jump bar as `nav` (default: its title). */
+export function Section({ id, title, nav, aside, children, className }: { id?: string; title: string; nav?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={cn('scroll-mt-28 rounded-xl border bg-card p-4 sm:p-5', className)} aria-label={title}>
+    <section
+      id={id ?? slug(title)}
+      data-nav={nav ?? title}
+      tabIndex={-1}
+      className={cn('scroll-mt-44 rounded-xl border bg-card p-4 outline-none sm:p-5', className)}
+      aria-label={title}
+    >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
         {aside ? <div className="text-xs text-muted-foreground">{aside}</div> : null}
       </div>
       {children}
     </section>
+  )
+}
+
+/** Footnotes and definitions stay one click away instead of filling the section. */
+export function More({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn('group mt-3 text-xs text-muted-foreground', className)}>
+      <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1 font-medium text-primary marker:content-none">
+        <span aria-hidden className="transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
+        {label}
+      </summary>
+      <div className="mt-1.5">{children}</div>
+    </details>
   )
 }

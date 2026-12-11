@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { More } from '@/components/States'
 import { cardGap, diagnose, findGaps, KINDS, type GapKind } from '@/lib/diagnose'
 import { formatINRShort } from '@/lib/format'
 import { FileX, RefreshCw, ScanSearch, Timer, TrendingUp, Wallet, Wrench, type LucideIcon } from '@/lib/icons'
@@ -47,7 +48,7 @@ export function Diagnose({ account }: { account: Account360 }) {
   const look = shown ? LOOK[shown.kind] : null
 
   return (
-    <section aria-labelledby="diagnose-title" className="rounded-xl border bg-card p-4 sm:p-5">
+    <section id="gaps" data-nav="Find gaps" tabIndex={-1} aria-labelledby="diagnose-title" className="scroll-mt-44 rounded-xl border bg-card p-4 outline-none sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="diagnose-title" className="text-base font-semibold">
           What is the customer facing?
@@ -170,17 +171,14 @@ export function Diagnose({ account }: { account: Account360 }) {
               </div>
             ) : null}
 
-            <details className="text-sm">
-              <summary className="cursor-pointer text-xs font-medium text-primary">What GapSense checked</summary>
-              <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+            <More label="What GapSense checked" className="mt-0">
+              <ul className="list-disc space-y-0.5 pl-5">
                 {d.checked.map((c) => (
                   <li key={c}>{c}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Times are rules of thumb in business days: contact 1, quote 1, delivery from stock 2, cabling 1 per floor.
-              </p>
-            </details>
+              <p className="mt-2">Times are rules of thumb in business days: contact 1, quote 1, delivery from stock 2, cabling 1 per floor.</p>
+            </More>
           </div>
         ) : null}
       </div>

@@ -11,7 +11,7 @@ import { findRows, isObj, isRows, keyLike, type Obj } from '@/lib/json'
 import { Prov } from '@/components/Prov'
 import { provOf } from '@/lib/prov'
 import { useBusinessCase, useSettings } from '@/lib/queries'
-import { BlockSkeleton, EmptyState, ErrorState, PageHeader, Section } from '@/components/States'
+import { BlockSkeleton, EmptyState, ErrorState, More, PageHeader, Section } from '@/components/States'
 import { api } from '@/lib/api'
 import { formatInt, formatPct } from '@/lib/format'
 import { minDetectableLift, sampleSizePerGroup } from '@/lib/power'
@@ -122,10 +122,12 @@ function shippedCaption(rows: Obj[]): string {
 
 function MetricKey() {
   return (
-    <p className="max-w-prose text-xs text-muted-foreground">
-      P@10 is the share of the top 10 suggestions that the account went on to buy. Lift is how much higher P@10 is than plain popularity (suggesting
-      what sells most). The 95% CI (confidence interval) is the range the true lift very likely sits in.
-    </p>
+    <More label="What P@10, lift and CI mean" className="mt-0">
+      <p className="max-w-prose">
+        P@10 is the share of the top 10 suggestions that the account went on to buy. Lift is how much higher P@10 is than plain popularity (suggesting
+        what sells most). The 95% CI (confidence interval) is the range the true lift very likely sits in.
+      </p>
+    </More>
   )
 }
 
@@ -258,6 +260,7 @@ export default function EvidencePage() {
   const uciSection = data?.uci ? (
     <Section
       title="Backtest on real sales data: UCI Online Retail II"
+      nav="Real-data backtest"
       aside={
         <span className="inline-flex items-center gap-1">
           Train before 1 Sep 2011, test to 9 Dec 2011 <Prov kind={uciProv} />
@@ -270,6 +273,7 @@ export default function EvidencePage() {
   const tradeOffSection = (
     <Section
       title="Trade-off: precision against value weight"
+      nav="Trade-off"
       aside={
         <span className="inline-flex items-center gap-1">
           {data?.uci ? 'Real sales data' : 'Synthetic CNL world'} <Prov kind={data?.uci ? uciProv : synProv} />
@@ -288,6 +292,7 @@ export default function EvidencePage() {
   const syntheticSection = (
     <Section
       title="Blind test on the synthetic CNL world"
+      nav="Blind test"
       aside={
         <span className="inline-flex items-center gap-1">
           Planted patterns, reported once <Prov kind={synProv} />
@@ -334,7 +339,7 @@ export default function EvidencePage() {
         </>
       )}
 
-      <Section title="How big must the field test be?" aside={<span className="inline-flex items-center gap-1">Two-sided test, 5% significance, 80% power <Prov kind="assumption" /></span>}>
+      <Section title="How big must the field test be?" nav="Test size" aside={<span className="inline-flex items-center gap-1">Two-sided test, 5% significance, 80% power <Prov kind="assumption" /></span>}>
         <PowerCalculator key={bc.data?.sample_size} sampleSize={bc.data?.sample_size} />
       </Section>
 

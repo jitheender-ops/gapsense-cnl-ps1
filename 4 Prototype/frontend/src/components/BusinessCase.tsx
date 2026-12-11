@@ -1,6 +1,6 @@
 import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Prov } from '@/components/Prov'
-import { BlockSkeleton, ErrorState, Section } from '@/components/States'
+import { BlockSkeleton, ErrorState, More, Section } from '@/components/States'
 import { formatCr, formatInt, humanize } from '@/lib/format'
 import { provOf } from '@/lib/prov'
 import { useBusinessCase } from '@/lib/queries'
@@ -177,11 +177,13 @@ export function BusinessCasePanel({ detailed = false }: { detailed?: boolean }) 
       ) : null}
 
       {bc.notes.length ? (
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-          {bc.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
+        <More label="How these figures are worked out" className="mt-4">
+          <ul className="list-disc space-y-1 pl-5">
+            {bc.notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </More>
       ) : null}
     </Section>
   )
