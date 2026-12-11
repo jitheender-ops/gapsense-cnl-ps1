@@ -10,21 +10,21 @@ cd "4 Prototype"
 Open **http://localhost:5179** and click any demo account to sign in (no password in the demo build).
 `--fresh` resets the demo clock to **Tue 8 Dec 2026** and every card to new. Use it before each run-through.
 
-| Account | Role | What to look at |
+| Click | User ID (password sign-in only) | What to look at |
 |---|---|---|
-| `sai` | Partner (Sai Secure Systems) | Design a site, register it, see protected projects |
-| `s.rao` | Seller, Mumbai | Today's ranked cards, WhatsApp preview, Hindi and Telugu |
-| `sl.surveillance` | Solution Lead | Cards escalated to them after 7 business days |
-| `head` | Sales head | Dashboard, Advance time, escalated cards in Today, Evidence |
-| `fin` | Finance | Steward queue (merge fixes), audit chain check, credit kill switch |
+| **Partner** (Sai Secure Systems) | `sai` | Design a site, register it, see protected projects |
+| **Seller** (Mumbai) | `s.rao` | Today's ranked cards, WhatsApp preview, Hindi and Telugu |
+| **Solution Lead** | `sl.surveillance` | Cards escalated to them after 7 business days |
+| **Sales head** | `head` | Dashboard, Advance time, escalated cards in Today, Evidence |
+| **Finance** | `fin` | Steward queue (merge fixes), audit chain check, credit kill switch |
 
 ## The 5-minute path (every step checked on 11 Dec)
-1. **Join** (`head` or `s.rao`, Accounts or Ctrl+K): search "Sai Secure". Two division records (Market Entry by GSTIN, Enterprise by PAN) join into one account automatically; the third (Brand) has a **mistyped GSTIN**, so it waits in the steward queue (`fin`) with the suggested fix.
-2. **Partner designs a site** (`sai`, Design a site): type a site in your own words, e.g. *"office, 3 floors, 40 cameras, 30-day recording, government"*. The builder returns a certified bill of materials (13 lines for this example) with the partner's recurring share. Register it: protected for 90 days.
-3. **Spot and rank** (`s.rao`, Today): the **Andheri office** card is second in today's list: 6 of 9 components, no cabling or AMC; ₹1,88,200 order, ₹40,460 gross profit, ₹1,046 per day of working capital. Each card says why it is there.
+1. **Join** (**Sales head** or **Seller**, Accounts or Ctrl+K): search "Sai Secure". Two division records (Market Entry by GSTIN, Enterprise by PAN) join into one account automatically; the third (Brand) has a **mistyped GSTIN**, so it waits in the steward queue (**Finance**) with the suggested fix.
+2. **Partner designs a site** (**Partner**, Design a site): type a site in your own words, e.g. *"office, 3 floors, 40 cameras, 30-day recording, government"*. The builder returns a certified bill of materials (13 lines for this example) with the partner's recurring share. Register it: protected for 90 days.
+3. **Spot and rank** (**Seller**, Today): the **Andheri office** card is second in today's list: 6 of 9 components, no cabling or AMC; ₹1,88,200 order, ₹40,460 gross profit, ₹1,046 per day of working capital. Each card says why it is there.
 4. **Route**: open the WhatsApp preview (the same top 5 cards as Today, each with its account), switch Hindi or Telugu, press **Accept** (logged in the audit chain).
-5. **Escalate** (`head`, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead, or to the sales head where the account has none). Press **Act on these in Today** to work the head's share, or sign in as `sl.surveillance` to see the Solution Lead's. Do this step after step 3: once the clock moves, Today's list changes.
-6. **Prove** (`head`, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, power calculator, business case. The UCI real-data backtest and the trade-off curve for the value weight (default 0.25) show when `backend/data/eval_uci.json` is present (see below).
+5. **Escalate** (**Sales head**, Dashboard, Advance time, +7 business days): untouched cards pass T+3 (nudge) and T+7 (reassigned to the Solution Lead, or to the sales head where the account has none). Press **Act on these in Today** to work the head's share, or click **Solution Lead** to see the Solution Lead's. Do this step after step 3: once the clock moves, Today's list changes.
+6. **Prove** (**Sales head**, Evidence): blind test against a sealed truth file (SHA-256 recorded before modelling), item-kNN P@10 11.1% vs popularity 9.0% on the synthetic world, power calculator, business case. The UCI real-data backtest and the trade-off curve for the value weight (default 0.25) show when `backend/data/eval_uci.json` is present (see below).
 
 ## Try your own inputs
 Nothing is tied to the scripted data. For example:
@@ -37,7 +37,7 @@ Bad input gets a plain error message, never a crash (344 ad-hoc checks on 11 Dec
 ## Before the panel
 - **Real-data evidence (one time):** download *Online Retail II* from https://archive.ics.uci.edu/dataset/502/online+retail+ii, unzip it and put `online_retail_II.xlsx` in `backend/data/uci/` (or leave it in Downloads). The next `./run_demo.sh` builds `backend/data/eval_uci.json` from it and keeps it across rebuilds. The data file is not in the repo (licence and size).
 - **Run engines** on the dashboard asks before it runs: it rebuilds every card and changes the counts.
-- **Kill switch** (`fin`, any account): holds that account's new cards at once; cards a seller already accepted or contacted stay with the seller.
+- **Kill switch** (**Finance**, any account): holds that account's new cards at once; cards a seller already accepted or contacted stay with the seller.
 - Run `./run_demo.sh --fresh` before each panel so the clock and cards start from 8 Dec.
 
 ## Checks you can run

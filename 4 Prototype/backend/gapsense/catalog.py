@@ -167,7 +167,7 @@ for code, name, price, per_lakh in [
     _add(f"AMC-{code}-12", name, CNL_SERVICE, "amc", price, 20.0, recurring=True, term=12, oem=False,
          per_lakh=per_lakh)
 for term, price in [(12, 1_500), (24, 2_800)]:
-    _add(f"ZIC-MON-{term}", f"Monitoring subscription (Zicom, proposed), per camera, {term} months", ZICOM,
+    _add(f"ZIC-MON-{term}", f"Monitoring subscription, per camera, {term} months", ZICOM,
          "monitoring", price, 20.0, recurring=True, term=term)
 
 # ---------------------------------------------------------------- general catalogue: channel boxes

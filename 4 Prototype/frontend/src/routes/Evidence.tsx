@@ -327,7 +327,7 @@ export default function EvidencePage() {
               {syntheticSection}
               {tradeOffSection}
               <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-                The real-data backtest (UCI Online Retail II) isn&apos;t loaded on this laptop. Run scripts/backtest_uci.py to add it.
+                The real-data backtest (UCI Online Retail II) isn&apos;t loaded on this laptop. Put online_retail_II.xlsx in Downloads or backend/data/uci/ and run ./run_demo.sh again.
               </p>
             </>
           )}

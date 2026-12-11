@@ -103,7 +103,7 @@ def test_flagship_bom_matches_worked_example():
     poe = next(line for line in by_slot(lines, "poe_switch") if line["category"] == "poe_switch")
     assert poe["qty"] == 3 and catalog.BY_SKU[poe["sku"]]["spec"]["budget_w"] >= 14 * 15.4 * 1.2
     [mon] = by_slot(lines, "monitoring")
-    assert mon["qty"] == 40 and mon["recurring"] and "Zicom, proposed" in mon["name"]
+    assert mon["qty"] == 40 and mon["recurring"] and mon["name"].startswith("Monitoring subscription")
     assert q["recurring_total"] == sum(x["line_value"] for x in lines if x["recurring"]) > 0
     assert q["hardware_total"] + q["recurring_total"] == pytest.approx(sum(x["line_value"] for x in lines))
 

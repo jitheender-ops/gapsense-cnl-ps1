@@ -67,7 +67,7 @@ function SiteStep({ text, setText, fields, setOverride }: { text: string; setTex
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-2">
         <Label htmlFor="site-desc">Describe the site in your own words</Label>
-        <Textarea id="site-desc" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} maxLength={2000} className="text-base" />
+        <Textarea id="site-desc" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type the site here, or use the example below" maxLength={2000} className="text-base" />
         <button type="button" onClick={() => setText(EXAMPLE)} className="self-start text-left text-xs text-primary hover:underline">
           Use the example: {EXAMPLE}
         </button>
@@ -201,7 +201,7 @@ function BomStep({ bom }: { bom: BomResponse }) {
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={3}>Hardware and installation</TableCell>
+              <TableCell colSpan={3}>One-time: hardware and cabling (installation not included)</TableCell>
               <TableCell className="num text-right">{formatINR(bom.hardware_total)}</TableCell>
             </TableRow>
             <TableRow>

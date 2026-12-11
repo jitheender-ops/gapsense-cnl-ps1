@@ -13,20 +13,20 @@ const Aurora = lazy(() => import('@/components/reactbits/Aurora'))
 
 // The five accounts the demo script walks through, in the order a judge should try them.
 const FEATURED = [
-  { id: 'sai', who: 'Partner: design a site and register it' },
-  { id: 's.rao', who: "Seller: today's ranked cards, WhatsApp, Hindi and Telugu" },
-  { id: 'head', who: 'Sales head: dashboard, advance time, evidence' },
-  { id: 'sl.surveillance', who: 'Solution Lead: cards escalated after 7 business days' },
-  { id: 'fin', who: 'Finance: steward queue and audit chain' },
+  { id: 'sai', title: 'Partner', who: 'Design a site and register it' },
+  { id: 's.rao', title: 'Seller', who: "Today's ranked cards, WhatsApp, Hindi and Telugu" },
+  { id: 'head', title: 'Sales head', who: 'Dashboard, advance time, evidence' },
+  { id: 'sl.surveillance', title: 'Solution Lead', who: 'Cards escalated after 7 business days' },
+  { id: 'fin', title: 'Finance', who: 'Steward queue and audit chain' },
 ]
 
 const DEMO = [
-  { id: 's.rao', who: 'Seller, Mumbai' },
-  { id: 'a.khan', who: 'Seller, Bengaluru' },
-  { id: 'sl.surveillance', who: 'Solution Lead' },
-  { id: 'head', who: 'Sales head' },
-  { id: 'fin', who: 'Finance' },
-  { id: 'sai', who: 'Partner: Sai Secure Systems' },
+  { id: 's.rao', title: 'Seller', who: 'Mumbai' },
+  { id: 'a.khan', title: 'Seller', who: 'Bengaluru' },
+  { id: 'sl.surveillance', title: 'Solution Lead', who: 'Surveillance' },
+  { id: 'head', title: 'Sales head', who: 'All sellers' },
+  { id: 'fin', title: 'Finance', who: 'Steward queue' },
+  { id: 'sai', title: 'Partner', who: 'Sai Secure Systems' },
 ]
 
 const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,7 +42,7 @@ export default function Login() {
   const more = oneClick
     ? demoUsers.users
         .filter((u) => !FEATURED.some((d) => d.id === u.user_id))
-        .map((u) => ({ id: u.user_id, who: `${ROLE_LABEL[u.role as keyof typeof ROLE_LABEL] ?? u.role}: ${u.name}` }))
+        .map((u) => ({ id: u.user_id, title: ROLE_LABEL[u.role as keyof typeof ROLE_LABEL] ?? u.role, who: u.name }))
     : []
   const navigate = useNavigate()
   const from = safePath((useLocation().state as { from?: string } | null)?.from)
@@ -62,11 +62,11 @@ export default function Login() {
     )
   }
 
-  const account = (d: { id: string; who: string }) => (
+  const account = (d: { id: string; title: string; who: string }) => (
     <li key={d.id}>
       <button
         type="button"
-        aria-label={oneClick ? `Sign in as ${d.id}, ${d.who}` : `Use demo account ${d.id}, ${d.who}`}
+        aria-label={oneClick ? `Sign in as ${d.title}, ${d.who}` : `Use the ${d.title} demo account, ${d.who}`}
         disabled={demo.isPending}
         onClick={() => {
           if (oneClick) {
@@ -80,7 +80,7 @@ export default function Login() {
       >
         <span className="flex items-center gap-1.5 text-sm font-medium">
           {demo.isPending && demo.variables === d.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
-          {d.id}
+          {d.title}
         </span>
         <span className="text-xs text-muted-foreground">{d.who}</span>
       </button>

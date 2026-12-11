@@ -538,6 +538,11 @@ def _bom_lines(p, shelf, segment) -> list[dict]:
     return bom.size_bom(site, brands, stock, segment)
 
 
+def _brand_word(brand: str) -> str:
+    """Card text names a real brand; the placeholder 'Generic (to validate)' reads as noise there (the BOM still shows it)."""
+    return "" if brand == catalog.GENERIC else brand
+
+
 def solution_gaps(con, as_of: str, shelf=None) -> list[dict]:
     """Every registered/won project: the lines that fill its missing template slots, one candidate per
     BOM line (merged into one opportunity per project by routing.merge). probability = smoothed share
@@ -574,7 +579,7 @@ def solution_gaps(con, as_of: str, shelf=None) -> list[dict]:
         for ln in lines:
             rate = (attach[(p["template"], ln["slot"])] + ATTACH_PRIOR * ATTACH_WEIGHT) / (n_tpl[p["template"]] + ATTACH_WEIGHT)
             facts = {**base, "slot": ln["slot"], "peer_attach_pct": round(100 * rate),
-                     "lines": f"{shelf['products'][ln['sku']]['brand']} {label(ln['slot'])} ×{ln['qty']}"}
+                     "lines": " ".join(x for x in (_brand_word(shelf['products'][ln['sku']]['brand']), label(ln['slot']), f"×{ln['qty']}") if x)}
             out.append(_candidate(p["partner_id"], p["project_id"], "solution_gap", ln["sku"], shelf, ln["qty"], rate,
                                   terms.get(p["partner_id"], DEFAULT_TERMS), facts, value=ln["line_value"]))
     return out

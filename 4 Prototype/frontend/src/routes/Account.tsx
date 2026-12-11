@@ -52,7 +52,8 @@ function CategoryStrip({ categories }: { categories: Account360['categories'] })
   )
 }
 
-function ExpiryChip({ days }: { days: number }) {
+function ExpiryChip({ days, renewed }: { days: number; renewed?: boolean }) {
+  if (renewed) return <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Renewed</span>
   const tone = days < 0 ? 'bg-destructive/10 text-destructive' : days <= 15 ? 'bg-warning-panel text-warning-ink' : days <= 60 ? 'bg-info-panel text-info-ink' : 'bg-muted text-muted-foreground'
   return <span className={cn('num rounded-md px-2 py-0.5 text-xs font-medium', tone)}>{days < 0 ? `${-days} days ago` : `${days} days`}</span>
 }
@@ -107,7 +108,7 @@ export default function AccountPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{p.legal_name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {[humanize(p.constitution), humanize(p.segment), humanize(p.kind), p.city].filter(Boolean).join(', ')}. Owner: {p.owner_user}
+            {[humanize(p.constitution), humanize(p.segment), humanize(p.kind), p.city].filter(Boolean).join(', ')}. Owner: {people?.find((u) => u.user_id === p.owner_user)?.name ?? (p.owner_user === me.user_id ? me.name : p.owner_user)}
             {ownerLabel ? ` (${ownerLabel})` : ''}.
             {p.opted_in ? ' Opted in to messages.' : ''}
           </p>
@@ -187,17 +188,24 @@ export default function AccountPage() {
               <p className="text-sm text-muted-foreground">No AMCs, licences or monitoring on record.</p>
             ) : (
               <ul className="flex flex-col divide-y">
-                {[...a.subscriptions].sort((x, y) => x.days_to_expiry - y.days_to_expiry).map((s) => (
+                {[...a.subscriptions]
+                  .map((s) => ({
+                    ...s,
+                    // a lapsed licence with a later one for the same product is history, not an overdue renewal
+                    renewed: s.days_to_expiry < 0 && a.subscriptions.some((o) => o.product_name === s.product_name && o.expiry_date > s.expiry_date),
+                  }))
+                  .sort((x, y) => Number(x.renewed) - Number(y.renewed) || x.days_to_expiry - y.days_to_expiry)
+                  .map((s) => (
                   <li key={s.sub_id} className="flex items-start justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{s.product_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {humanize(s.kind)}, expires {formatDate(s.expiry_date)}
+                        {humanize(s.kind)}, {s.days_to_expiry < 0 ? 'expired' : 'expires'} {formatDate(s.expiry_date)}
                         {s.reseller_id === p.party_id ? ', reseller: this account' : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <ExpiryChip days={s.days_to_expiry} />
+                      <ExpiryChip days={s.days_to_expiry} renewed={s.renewed} />
                       <span className="num text-xs text-muted-foreground">{formatINRShort(s.value)}</span>
                     </div>
                   </li>

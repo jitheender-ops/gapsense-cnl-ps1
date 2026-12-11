@@ -79,6 +79,12 @@ export function useDemoUsers() {
   })
 }
 
+/** A person's name for a user ID (the demo user list); falls back to the ID when the list isn't served. */
+export function usePersonName() {
+  const users = useDemoUsers().data?.users
+  return (id: string) => users?.find((u) => u.user_id === id)?.name ?? id
+}
+
 export function useLogout() {
   const qc = useQueryClient()
   return useMutation({

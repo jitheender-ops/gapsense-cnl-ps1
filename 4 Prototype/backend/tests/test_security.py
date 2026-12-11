@@ -17,7 +17,7 @@ from gapsense import auth, bom, db, rank
 
 A0 = {"why": "gap", "site": "Andheri office", "lines": "Honeywell cabling ×6 + CNL service AMC ×7", "cameras": 40,
       "owned_n": 6, "slots_n": 9, "missing": "cabling, AMC, monitoring", "est_gp": 37436, "est_value": 180672,
-      "qty": 6, "credit_days": 30, "priority": 401}
+      "qty": 6, "credit_days": 30, "priority": 401, "likely_pct": 50}
 
 
 # ---------------------------------------------------------------- ReDoS in the partner site parser (High)
