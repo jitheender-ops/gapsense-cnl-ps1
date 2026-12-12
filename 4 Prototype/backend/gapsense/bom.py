@@ -182,7 +182,7 @@ def parse_site(text: str) -> dict:
 def normalise_site(site: dict) -> dict:
     """Fill defaults, coerce types and validate. Accepts parse_site output or structured API fields."""
     if site.get("cameras") in (None, ""):
-        raise ValueError("cameras is required")
+        raise ValueError("Say how many cameras, e.g. '40 cameras'")
     out = {"desc": str(site.get("desc") or ""), "template": "surveillance"}
     assumed = [k for k in DEFAULTS if site.get(k) in (None, "")]
     for k, default in DEFAULTS.items():

@@ -45,7 +45,7 @@ All data is synthetic except the UCI dataset. The app shows a SYNTHETIC banner.
 | Frontend code | `4 Prototype/frontend/src/` (`routes/` screens, `components/`, `lib/`) |
 | Demo database | `4 Prototype/backend/data/gapsense.db` (rebuilt by `--fresh`) |
 | Real-data evidence | `4 Prototype/backend/data/eval_uci.json` (built from `online_retail_II.xlsx`; may be missing) |
-| Unit tests | `cd "4 Prototype/backend" && .venv/bin/python -m pytest -q` (expect **246 passed**); `cd "4 Prototype/frontend" && npm test` (expect **12 pass, 0 fail**) |
+| Unit tests | `cd "4 Prototype/backend" && .venv/bin/python -m pytest -q` (expect **265 passed**); `cd "4 Prototype/frontend" && npm test` (expect **18 pass, 0 fail**) |
 | Static checks | in `frontend/`: `npx tsc -b`, `npx eslint .`, `npx vite build` (all clean; no chunk-size warning) |
 
 ### Demo accounts (one-click on the login page)
@@ -138,7 +138,7 @@ Run each case and record PASS / FAIL / BLOCKED. "Where" is the screen or endpoin
 | A5 | Terminal | Remove or rename `backend/data/eval_uci.json`, start | Clear message how to add the real-data evidence; app still starts |
 | A6 | Terminal | Put `online_retail_II.xlsx` in Downloads or `backend/data/uci/`, start | Builds `eval_uci.json` once, then reuses it |
 | A7 | Terminal | Delete `backend/data/gapsense.db`, start without `--fresh` | Rebuilds the world automatically |
-| A8 | Terminal | Run both unit test suites and static checks | 246 backend passed; 12 frontend pass; tsc, eslint and build clean |
+| A8 | Terminal | Run both unit test suites and static checks | 246 backend passed; 18 frontend pass; tsc, eslint and build clean |
 
 ### B. Sign-in, sessions and roles
 

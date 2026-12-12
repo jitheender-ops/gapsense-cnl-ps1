@@ -23,6 +23,7 @@ Handing testing to an AI agent? Paste [`AGENT_TEST_PROMPT.md`](AGENT_TEST_PROMPT
 
 ```bash
 cd "4 Prototype" && ./run_demo.sh --fresh     # sets up Python and npm packages the first time, builds the demo world, starts both servers
+./run_demo.sh --check                         # before a panel: checks the world matches the judge walkthrough, changes nothing
 ```
 
 Open http://localhost:5179 and click a demo account (the local demo build signs in with one click; the password form still works, with passwords in `4 Prototype/backend/data/demo_credentials.txt`, owner-only). Judges: see [`4 Prototype/JUDGE_WALKTHROUGH.md`](4%20Prototype/JUDGE_WALKTHROUGH.md).

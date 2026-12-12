@@ -133,7 +133,7 @@ Restart from the start of the demo story (clock back to 8 Dec 2026, every card n
 cd ~/gapsense/"4 Prototype"/backend && .venv/bin/python -m pytest -q
 ```
 
-You should see `246 passed`.
+You should see `265 passed`.
 
 ```bash
 cd ~/gapsense/"4 Prototype"/frontend && npm test

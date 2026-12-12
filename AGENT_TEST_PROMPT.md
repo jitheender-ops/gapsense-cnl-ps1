@@ -84,8 +84,8 @@ The full beginner guide is `SETUP_MAC.md` at the repo root; test that it is corr
 ### 2.4 Automated checks to run first
 
 ```bash
-cd ~/gapsense/"4 Prototype"/backend && .venv/bin/python -m pytest -q          # expect: 246 passed
-cd ~/gapsense/"4 Prototype"/frontend && npm test                               # expect: 12 pass, 0 fail
+cd ~/gapsense/"4 Prototype"/backend && .venv/bin/python -m pytest -q          # expect: 265 passed
+cd ~/gapsense/"4 Prototype"/frontend && npm test                               # expect: 18 pass, 0 fail
 npx tsc -b && npx eslint . && npx vite build                                   # expect: no errors, no chunk-size warning
 ```
 
@@ -303,7 +303,7 @@ Format: **ID · Where · Steps / input · Expected**. Run sections in order. **[
 | A6 | Terminal | Put `online_retail_II.xlsx` in `~/Downloads`, start | "Running the real-data backtest…", builds `eval_uci.json` once; next start skips it |
 | A7 | Terminal | Delete `backend/data/gapsense.db`, start without `--fresh` | Rebuilds the world automatically |
 | A8 | Terminal | Delete `frontend/node_modules`, start | Reinstalls, then starts |
-| A9 | Terminal | Section 2.4 commands | 246 passed; 12 pass; tsc, eslint, build clean |
+| A9 | Terminal | Section 2.4 commands | 265 passed; 18 pass; tsc, eslint, build clean |
 | A10 | Terminal | `kill $(lsof -ti tcp:8765)` while the app is open, click around, then restart | App shows error states with Try again (no white screen); recovers after restart |
 
 ### B. Sign-in, sessions, roles
