@@ -2,12 +2,19 @@
 # One command to run the GapSense demo offline on a laptop.
 #   ./run_demo.sh           start (builds the demo world the first time)
 #   ./run_demo.sh --fresh   rebuild the demo world first: clock back to 8 Dec 2026, every card new
+#   ./run_demo.sh --check   check the demo world matches JUDGE_WALKTHROUGH.md (on a copy; changes nothing), then exit
 # Then open http://localhost:5179 and click a demo account to sign in. Ctrl+C stops both servers.
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
 FRESH=0
-[[ "${1:-}" == "--fresh" ]] && FRESH=1
+CHECK=0
+case "${1:-}" in
+  --fresh) FRESH=1 ;;
+  --check) CHECK=1 ;;
+  "") ;;
+  *) echo "Unknown option: $1 (use --fresh or --check)"; exit 1 ;;
+esac
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
@@ -35,6 +42,11 @@ if [[ $FRESH == 1 || ! -f data/gapsense.db ]]; then
   .venv/bin/python -m scripts.build_world
 fi
 
+if [[ $CHECK == 1 ]]; then
+  say "Checking the demo world against the judge walkthrough"
+  exec .venv/bin/python -m scripts.check_demo
+fi
+
 # ---- real-data evidence (UCI Online Retail II): built once, kept across rebuilds
 if [[ ! -f data/eval_uci.json ]]; then
   UCI=""
@@ -54,9 +66,11 @@ if [[ ! -f data/eval_uci.json ]]; then
   fi
 fi
 
-# ---- frontend
+# ---- frontend (reinstall when package-lock.json changed since the last install, e.g. after a git pull)
 cd "$ROOT/frontend"
-if [[ ! -d node_modules ]]; then say "Installing frontend packages"; npm ci --no-audit --no-fund; fi
+if [[ ! -d node_modules || package-lock.json -nt node_modules/.package-lock.json ]]; then
+  say "Installing frontend packages"; npm ci --no-audit --no-fund
+fi
 
 # ---- start both, stop both on Ctrl+C
 for port in 8765 5179; do

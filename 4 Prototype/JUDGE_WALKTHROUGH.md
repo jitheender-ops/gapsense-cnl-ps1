@@ -35,13 +35,14 @@ Nothing is tied to the scripted data. For example:
 Bad input gets a plain error message, never a crash (344 ad-hoc checks on 11 Dec, no server errors).
 
 ## Before the panel
+- **Ready check (30 s):** `./run_demo.sh --check` compares the demo world with every number on this page (clock on 8 Dec, Andheri card second at ₹1,88,200 / ₹40,460 / ₹1,046 per day, 13-line BOM, Sai's two joined records and the Brand record in the steward queue, WhatsApp in three languages, sealed truth hash, audit chain). It works on a copy, so it changes nothing. If a line says FAIL, run `./run_demo.sh --fresh`.
 - **Real-data evidence (one time):** download *Online Retail II* from https://archive.ics.uci.edu/dataset/502/online+retail+ii, unzip it and put `online_retail_II.xlsx` in `backend/data/uci/` (or leave it in Downloads). The next `./run_demo.sh` builds `backend/data/eval_uci.json` from it and keeps it across rebuilds. The data file is not in the repo (licence and size).
 - **Run engines** on the dashboard asks before it runs: it rebuilds every card and changes the counts.
 - **Kill switch** (**Finance**, any account): holds that account's new cards at once; cards a seller already accepted or contacted stay with the seller.
-- Run `./run_demo.sh --fresh` before each panel so the clock and cards start from 8 Dec.
+- Run `./run_demo.sh --fresh` before each panel so the clock and cards start from 8 Dec, then `./run_demo.sh --check`.
 
 ## Checks you can run
 ```bash
-cd "4 Prototype/backend" && .venv/bin/python -m pytest -q    # 246 passed
-cd "4 Prototype/frontend" && npm test                        # 12 passed
+cd "4 Prototype/backend" && .venv/bin/python -m pytest -q    # 265 passed
+cd "4 Prototype/frontend" && npm test                        # 18 passed
 ```
